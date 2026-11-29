@@ -352,7 +352,7 @@
   "inbox_ops.action.accept_all_confirm": "تنفيذ {count} من الإجراءات المعلّقة؟",
   "inbox_ops.action.accept_all_confirm_with_skip": "تنفيذ {count} من الإجراءات المعلّقة؟ سيتم تخطي {skipCount} من إجراءات جهات الاتصال بسبب الأسماء المفقودة.",
   "inbox_ops.action.accept_blocked": "حُلّ الأخطاء قبل القبول",
-  "inbox_ops.action.created_entity": "الكيان المُنشأ",
+  "inbox_ops.action.created_entity": "تم إنشاء {type}",
   "inbox_ops.action.desc.create_contact": "إنشاء جهة اتصال لـ {name} ({email})",
   "inbox_ops.action.desc.create_product": "إنشاء منتج كتالوج \"{title}\"",
   "inbox_ops.action.desc.draft_reply": "مسودة رد إلى {toName}: {subject}",

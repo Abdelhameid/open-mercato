@@ -433,6 +433,14 @@ RUN adduser -D -u 1001 omuser \
  && echo "omuser ALL=(root) NOPASSWD: /bin/chown" > /etc/sudoers.d/omuser \
  && chmod 0440 /etc/sudoers.d/omuser
 
+# Runtime writes by omuser: the bootstrap compiles src/modules.ts overrides into
+# .mercato/generated, the local queue and cache create their own files there,
+# and Next writes its image cache. `.mercato` itself must be writable so new
+# subdirectories can be created.
+RUN mkdir -p /app/apps/mercato/.mercato/queue /app/apps/mercato/.mercato/cache /app/apps/mercato/.mercato/next/cache \
+ && chown omuser:omuser /app/apps/mercato/.mercato \
+ && chown -R omuser:omuser /app/apps/mercato/.mercato/generated /app/apps/mercato/.mercato/queue /app/apps/mercato/.mercato/cache /app/apps/mercato/.mercato/next/cache
+
 USER omuser
 
 EXPOSE ${CONTAINER_PORT} ${DOCUMENTS_COLLAB_PORT}

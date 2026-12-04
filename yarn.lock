@@ -8634,6 +8634,7 @@ __metadata:
     "@open-mercato/channel-imap": "workspace:*"
     "@open-mercato/channel-resend": "workspace:*"
     "@open-mercato/channel-ses": "workspace:*"
+    "@open-mercato/channel-whatsapp": "workspace:*"
     "@open-mercato/checkout": "workspace:*"
     "@open-mercato/cli": "workspace:*"
     "@open-mercato/content": "workspace:*"
@@ -8647,6 +8648,7 @@ __metadata:
     "@open-mercato/scheduler": "workspace:*"
     "@open-mercato/search": "workspace:*"
     "@open-mercato/shared": "workspace:*"
+    "@open-mercato/storage-s3": "workspace:*"
     "@open-mercato/sync-akeneo": "workspace:*"
     "@open-mercato/telemetry": "workspace:*"
     "@open-mercato/tillio": "workspace:*"
@@ -8962,7 +8964,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@open-mercato/channel-whatsapp@workspace:packages/channel-whatsapp":
+"@open-mercato/channel-whatsapp@workspace:*, @open-mercato/channel-whatsapp@workspace:packages/channel-whatsapp":
   version: 0.0.0-use.local
   resolution: "@open-mercato/channel-whatsapp@workspace:packages/channel-whatsapp"
   dependencies:
@@ -9397,7 +9399,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@open-mercato/storage-s3@workspace:packages/storage-s3":
+"@open-mercato/storage-s3@workspace:*, @open-mercato/storage-s3@workspace:packages/storage-s3":
   version: 0.0.0-use.local
   resolution: "@open-mercato/storage-s3@workspace:packages/storage-s3"
   dependencies:

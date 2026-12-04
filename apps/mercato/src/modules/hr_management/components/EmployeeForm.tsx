@@ -9,6 +9,7 @@ import { useT } from '@open-mercato/shared/lib/i18n/context'
 
 import type { EmployeeStatus, EmploymentType } from '../data/entities'
 import { employeeLabel, useDepartmentOptions, useEmployeeLabels } from './hrOptions'
+import { loadActiveOrgUserOptions, resolveHrUserLabels } from './userOptions'
 import type { EmployeeRow } from './EmployeesTable'
 
 // Literal on purpose: this is a client component, so importing the command module
@@ -146,6 +147,13 @@ export function toEmployeePayload(values: EmployeeFormValues): Record<string, un
 
 type Translate = ReturnType<typeof useT>
 
+async function resolveEmployeeUserLabel(value: string): Promise<string> {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  const { options } = await resolveHrUserLabels([trimmed])
+  return options[0]?.label ?? trimmed
+}
+
 function useEmployeeFields(
   t: Translate,
   departmentOptions: Array<{ value: string; label: string }>,
@@ -208,7 +216,10 @@ function useEmployeeFields(
     {
       id: 'userId',
       label: t('hr_management.employees.form.fields.userId', 'Staff user id'),
-      type: 'text',
+      type: 'combobox',
+      loadOptions: loadActiveOrgUserOptions,
+      resolveLabel: resolveEmployeeUserLabel,
+      allowCustomValues: true,
       help: t(
         'hr_management.employees.form.fields.userIdHint',
         'Links this person to a staff login; time tracking and the planner match by this user.',

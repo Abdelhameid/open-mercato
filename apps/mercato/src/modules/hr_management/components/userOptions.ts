@@ -48,14 +48,32 @@ async function fetchUsers(
   return (call.result?.items ?? []).flatMap((item) => toOption(item, style))
 }
 
+export type HrUserLookupOptions = {
+  /** Restrict suggestions to the caller's active organization, matching organization-scoped records. */
+  scopeToActiveOrganization?: boolean
+}
+
 /** Suggestions for the reassignment picker; a failed lookup is simply an empty list. */
-export async function loadHrUserOptions(query?: string): Promise<HrUserOption[]> {
+export async function loadHrUserOptions(
+  query?: string,
+  options?: HrUserLookupOptions,
+): Promise<HrUserOption[]> {
   const params = new URLSearchParams()
   params.set('page', '1')
   params.set('pageSize', String(SEARCH_PAGE_SIZE))
   const trimmed = query?.trim()
   if (trimmed) params.set('search', trimmed)
+  if (options?.scopeToActiveOrganization) params.set('scopeToActiveOrganization', '1')
   return (await fetchUsers(params, 'search')) ?? []
+}
+
+/**
+ * Suggestions for fields whose value is matched within the active organization,
+ * such as an employee's staff login. Users from another organization cannot
+ * satisfy that read scope, so offering them would create a link that never works.
+ */
+export function loadActiveOrgUserOptions(query?: string): Promise<HrUserOption[]> {
+  return loadHrUserOptions(query, { scopeToActiveOrganization: true })
 }
 
 /**

@@ -304,10 +304,14 @@ ARG DOCUMENTS_COLLAB_PORT=4101
 # --build-arg INSTALL_CHROMIUM=1 to include it; PDF export otherwise returns 503.
 ARG INSTALL_CHROMIUM=0
 
+# `yarn mercato init` bootstraps every module through esbuild on first boot; with
+# Node's container-derived default heap (~1 GB here) that step dies with
+# "Ineffective mark-compacts near heap limit". Match the build stages' ceiling.
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=${CONTAINER_PORT} \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+    NODE_OPTIONS="--max-old-space-size=4096"
 
 WORKDIR /app
 

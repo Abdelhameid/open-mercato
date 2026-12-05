@@ -16,6 +16,11 @@ export const queryIndexReindexEntityTypes = ['hr_management:hr_driver_profile'];
  * alphabetical order, so `hr_management` (and its tables) is processed first.
  * A temporary map keeps the old-id → employee/profile relation available while
  * the backfill runs.
+ *
+ * Tables owned by modules that sort AFTER `transport_operations` do not exist yet
+ * on a fresh database (notably `vehicle_rentals.rental_contracts`), and any
+ * optional module may be disabled. Each repoint therefore runs only when its
+ * table is present; those tables are created with the new profile ids anyway.
  */
 export class Migration20261123090000_transport_operations extends Migration {
 
@@ -139,10 +144,15 @@ export class Migration20261123090000_transport_operations extends Migration {
       'student_trip_attendance',
     ];
     for (const table of referencingTables) {
-      this.addSql(`update "${table}" r
-        set "driver_id" = m.profile_id
-        from tmp_transport_driver_profile m
-        where r."driver_id" = m.old_id and m.profile_id <> m.old_id;`);
+      this.addSql(`do $$
+      begin
+        if to_regclass('"${table}"') is not null then
+          update "${table}" r
+          set "driver_id" = m.profile_id
+          from tmp_transport_driver_profile m
+          where r."driver_id" = m.old_id and m.profile_id <> m.old_id;
+        end if;
+      end $$;`);
     }
 
     this.addSql(`drop table tmp_transport_driver_profile;`);

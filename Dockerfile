@@ -441,11 +441,11 @@ RUN adduser -D -u 1001 omuser \
 
 # Runtime writes by omuser: the bootstrap compiles src/modules.ts overrides into
 # .mercato/generated, the local queue and cache create their own files there,
-# and Next writes its image cache. `.mercato` itself must be writable so new
-# subdirectories can be created.
-RUN mkdir -p /app/apps/mercato/.mercato/queue /app/apps/mercato/.mercato/cache /app/apps/mercato/.mercato/next/cache \
+# Next writes its image cache, and OpenAPI generation writes its temporary
+# bundle under node_modules/.cache. Each path must be writable by omuser.
+RUN mkdir -p /app/apps/mercato/.mercato/queue /app/apps/mercato/.mercato/cache /app/apps/mercato/.mercato/next/cache /app/node_modules/.cache \
  && chown omuser:omuser /app/apps/mercato/.mercato \
- && chown -R omuser:omuser /app/apps/mercato/.mercato/generated /app/apps/mercato/.mercato/queue /app/apps/mercato/.mercato/cache /app/apps/mercato/.mercato/next/cache
+ && chown -R omuser:omuser /app/apps/mercato/.mercato/generated /app/apps/mercato/.mercato/queue /app/apps/mercato/.mercato/cache /app/apps/mercato/.mercato/next/cache /app/node_modules/.cache
 
 USER omuser
 

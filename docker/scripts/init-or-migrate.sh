@@ -7,6 +7,8 @@ MIGRATE_COMMAND="${MIGRATE_COMMAND:-yarn db:migrate}"
 SYNC_ROLE_ACLS_COMMAND="${SYNC_ROLE_ACLS_COMMAND:-yarn mercato auth sync-role-acls}"
 ALREADY_INITIALIZED_PATTERN='Initialization aborted: found [0-9][0-9]* existing user\(s\) in the database\.'
 CLI_NOT_FOUND_PATTERN='command not found: mercato'
+SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd)
+USER_COUNT_SCRIPT="${USER_COUNT_SCRIPT:-${SCRIPT_DIR}/db-user-count.mjs}"
 
 run_command_with_cli_recovery() {
   COMMAND="$1"
@@ -48,8 +50,60 @@ sync_role_acls() {
   rm -f "${SYNC_LOG_FILE}"
 }
 
-if [ ! -f "${MARKER_FILE}" ]; then
-  echo "First run: full initialization..."
+# The marker lives on the app storage volume while the users live in Postgres, so a
+# replaced database inherits a marker that claims initialization already happened.
+# Trust the database, not the file. A failed probe falls back to initialization,
+# which aborts safely when users actually exist.
+database_has_users() {
+  PROBE_LOG_FILE="$(mktemp)"
+  PROBE_STATUS=0
+  node "${USER_COUNT_SCRIPT}" >"${PROBE_LOG_FILE}" || PROBE_STATUS=$?
+  if [ "${PROBE_STATUS}" -ne 0 ]; then
+    cat "${PROBE_LOG_FILE}"
+    rm -f "${PROBE_LOG_FILE}"
+    echo "WARNING: user-count probe failed (exit ${PROBE_STATUS}); falling back to initialization."
+    return 2
+  fi
+  USER_COUNT="$(cat "${PROBE_LOG_FILE}")"
+  rm -f "${PROBE_LOG_FILE}"
+  case "${USER_COUNT}" in
+    ''|*[!0-9]*)
+      echo "WARNING: unexpected user-count probe output \"${USER_COUNT}\"; falling back to initialization."
+      return 2
+      ;;
+  esac
+  echo "Database user count: ${USER_COUNT}"
+  if [ "${USER_COUNT}" -gt 0 ]; then
+    return 0
+  fi
+  return 1
+}
+
+MARKER_PRESENT=0
+if [ -f "${MARKER_FILE}" ]; then
+  MARKER_PRESENT=1
+fi
+
+NEEDS_INIT=1
+if [ "${MARKER_PRESENT}" -eq 1 ]; then
+  echo "Initialization marker found; verifying the database still has users..."
+  PROBE_RESULT=0
+  database_has_users || PROBE_RESULT=$?
+  if [ "${PROBE_RESULT}" -eq 0 ]; then
+    NEEDS_INIT=0
+  elif [ "${PROBE_RESULT}" -eq 1 ]; then
+    echo "Database user count is 0; re-running full initialization."
+  else
+    echo "Could not confirm users in the database; running full initialization (it aborts safely when users exist)."
+  fi
+fi
+
+if [ "${NEEDS_INIT}" -eq 1 ]; then
+  if [ "${MARKER_PRESENT}" -eq 1 ]; then
+    echo "Running full initialization..."
+  else
+    echo "First run: full initialization..."
+  fi
   LOG_FILE="$(mktemp)"
 
   if run_command_with_cli_recovery "${INIT_COMMAND}" "${LOG_FILE}"; then

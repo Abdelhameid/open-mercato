@@ -447,6 +447,11 @@ RUN mkdir -p /app/apps/mercato/.mercato/queue /app/apps/mercato/.mercato/cache /
  && chown omuser:omuser /app/apps/mercato/.mercato \
  && chown -R omuser:omuser /app/apps/mercato/.mercato/generated /app/apps/mercato/.mercato/queue /app/apps/mercato/.mercato/cache /app/apps/mercato/.mercato/next/cache /app/node_modules/.cache
 
+# The initializer transpiles module entity sources and writes the compiled
+# module next to each source file (see packages/cli/src/lib/db/commands.ts),
+# so the package and app source trees must be writable by omuser as well.
+RUN chown -R omuser:omuser /app/packages /app/apps/mercato/src
+
 USER omuser
 
 EXPOSE ${CONTAINER_PORT} ${DOCUMENTS_COLLAB_PORT}

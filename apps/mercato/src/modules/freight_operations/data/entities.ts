@@ -49,6 +49,22 @@ export type CommissionBasis = (typeof COMMISSION_BASES)[number]
 export const COMMISSION_STATUSES = ['accrued', 'included', 'paid', 'voided', 'skipped'] as const
 export type CommissionStatus = (typeof COMMISSION_STATUSES)[number]
 
+export const DOCUMENT_KINDS = [
+  'bill_of_lading',
+  'shipping_invoice',
+  'carrier_invoice',
+  'yard_invoice',
+  'appointment_invoice',
+  'other',
+] as const
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
+
+export const EXTRACTION_STATUSES = ['pending', 'processing', 'completed', 'failed', 'applied', 'discarded'] as const
+export type ExtractionStatus = (typeof EXTRACTION_STATUSES)[number]
+
+export const EXTRACTION_SOURCES = ['ai', 'manual'] as const
+export type ExtractionSource = (typeof EXTRACTION_SOURCES)[number]
+
 export const HR_SYNC_STATUSES = ['pending', 'created', 'failed', 'skipped'] as const
 export type HrSyncStatus = (typeof HR_SYNC_STATUSES)[number]
 
@@ -2437,6 +2453,153 @@ export class FreightCommissionAccrual {
   deletedAt?: Date | null
 }
 
+@Entity({ tableName: 'freight_document_extractions' })
+@Index({ name: 'freight_document_extractions_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_document_extractions_order_idx', properties: ['organizationId', 'orderId', 'status'] })
+@Index({
+  name: 'freight_document_extractions_attachment_unique_idx',
+  expression:
+    'create unique index "freight_document_extractions_attachment_unique_idx" on "freight_document_extractions" ("organization_id", "tenant_id", "attachment_id", "document_kind") where deleted_at is null',
+})
+export class FreightDocumentExtraction {
+  [OptionalProps]?: 'status' | 'source' | 'confidence' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ name: 'order_id', type: 'uuid' })
+  orderId!: string
+
+  @Property({ name: 'movement_id', type: 'uuid', nullable: true })
+  movementId?: string | null
+
+  @Property({ name: 'attachment_id', type: 'uuid' })
+  attachmentId!: string
+
+  @Enum({ items: [...DOCUMENT_KINDS], type: 'text', name: 'document_kind' })
+  documentKind!: DocumentKind
+
+  @Enum({ items: [...EXTRACTION_STATUSES], type: 'text', name: 'status', default: 'pending' })
+  status: ExtractionStatus = 'pending'
+
+  @Enum({ items: [...EXTRACTION_SOURCES], type: 'text', name: 'source', default: 'ai' })
+  source: ExtractionSource = 'ai'
+
+  @Property({ name: 'provider', type: 'text', nullable: true })
+  provider?: string | null
+
+  @Property({ name: 'model', type: 'text', nullable: true })
+  model?: string | null
+
+  @Property({ name: 'schema_version', type: 'text' })
+  schemaVersion!: string
+
+  @Property({ name: 'extracted_data', type: 'jsonb', nullable: true })
+  extractedData?: Record<string, unknown> | null
+
+  @Property({ name: 'normalized_data', type: 'jsonb', nullable: true })
+  normalizedData?: Record<string, unknown> | null
+
+  @Property({ name: 'applied_data', type: 'jsonb', nullable: true })
+  appliedData?: Record<string, unknown> | null
+
+  @Property({ name: 'confidence', type: 'numeric', precision: 5, scale: 4, nullable: true })
+  confidence?: string | null
+
+  @Property({ name: 'warnings', type: 'jsonb', nullable: true })
+  warnings?: string[] | null
+
+  @Property({ name: 'error_code', type: 'text', nullable: true })
+  errorCode?: string | null
+
+  @Property({ name: 'error_message', type: 'text', nullable: true })
+  errorMessage?: string | null
+
+  @Property({ name: 'applied_at', type: Date, nullable: true })
+  appliedAt?: Date | null
+
+  @Property({ name: 'applied_by', type: 'uuid', nullable: true })
+  appliedBy?: string | null
+
+  @Property({ name: 'extracted_at', type: Date, nullable: true })
+  extractedAt?: Date | null
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
+@Entity({ tableName: 'freight_document_links' })
+@Index({ name: 'freight_document_links_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_document_links_order_idx', properties: ['organizationId', 'orderId', 'documentKind'] })
+@Index({
+  name: 'freight_document_links_unique_idx',
+  expression:
+    'create unique index "freight_document_links_unique_idx" on "freight_document_links" ("organization_id", "tenant_id", "attachment_id", "order_id", "document_kind") where deleted_at is null',
+})
+export class FreightDocumentLink {
+  [OptionalProps]?: 'linkedAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ name: 'order_id', type: 'uuid' })
+  orderId!: string
+
+  @Property({ name: 'movement_id', type: 'uuid', nullable: true })
+  movementId?: string | null
+
+  @Property({ name: 'expense_id', type: 'uuid', nullable: true })
+  expenseId?: string | null
+
+  @Property({ name: 'extraction_id', type: 'uuid', nullable: true })
+  extractionId?: string | null
+
+  @Property({ name: 'attachment_id', type: 'uuid' })
+  attachmentId!: string
+
+  @Enum({ items: [...DOCUMENT_KINDS], type: 'text', name: 'document_kind' })
+  documentKind!: DocumentKind
+
+  @Property({ name: 'reference', type: 'text', nullable: true })
+  reference?: string | null
+
+  @Property({ name: 'linked_by', type: 'uuid', nullable: true })
+  linkedBy?: string | null
+
+  @Property({ name: 'linked_at', type: Date, nullable: true })
+  linkedAt?: Date | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
 export const FREIGHT_ENTITIES = [
   FreightOrder,
   FreightContract,
@@ -2462,4 +2625,6 @@ export const FREIGHT_ENTITIES = [
   FreightOrderExpense,
   FreightCommissionRule,
   FreightCommissionAccrual,
+  FreightDocumentExtraction,
+  FreightDocumentLink,
 ] as const

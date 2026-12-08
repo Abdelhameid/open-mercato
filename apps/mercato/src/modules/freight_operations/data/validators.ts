@@ -8,6 +8,7 @@ import {
   CHARGE_KINDS,
   COMMISSION_BASES,
   CONTAINER_SOURCES,
+  DOCUMENT_KINDS,
   DRIVER_INCENTIVE_TYPES,
   EXPENSE_KINDS,
   MOVEMENT_STATUSES,
@@ -340,6 +341,7 @@ const expenseBaseSchema = z.object({
   invoiceNumber: z.string().trim().max(100).optional().nullable(),
   invoiceDate: dateOnlySchema.optional().nullable(),
   invoiceAttachmentId: z.string().uuid().optional().nullable(),
+  extractionId: z.string().uuid().optional().nullable(),
   position: z.coerce.number().int().min(0).optional(),
   notes: z.string().trim().max(2000).optional().nullable(),
 })
@@ -921,6 +923,33 @@ export const updateAdjustmentNoteSchema = createAdjustmentNoteSchema.partial().e
 
 export type CreateAdjustmentNoteInput = z.infer<typeof createAdjustmentNoteSchema>
 export type UpdateAdjustmentNoteInput = z.infer<typeof updateAdjustmentNoteSchema>
+
+export const createExtractionSchema = z.object({
+  orderId: z.string().uuid(),
+  attachmentId: z.string().uuid(),
+  movementId: z.string().uuid().optional().nullable(),
+  documentKind: z.enum(DOCUMENT_KINDS),
+  reference: z.string().trim().max(200).optional().nullable(),
+})
+
+export const extractDocumentSchema = z.object({
+  id: z.string().uuid(),
+  manualData: z.record(z.string(), z.unknown()).optional().nullable(),
+})
+
+export const applyExtractionSchema = z.object({
+  id: z.string().uuid(),
+  data: z.record(z.string(), z.unknown()).optional().nullable(),
+  overwriteFields: z.array(z.string().trim().min(1).max(80)).max(60).optional(),
+  overwriteContainers: z.boolean().optional(),
+  createExpenses: z.boolean().optional(),
+})
+
+export const extractionActionSchema = z.object({ id: z.string().uuid() })
+
+export type CreateExtractionInput = z.infer<typeof createExtractionSchema>
+export type ExtractDocumentInput = z.infer<typeof extractDocumentSchema>
+export type ApplyExtractionInput = z.infer<typeof applyExtractionSchema>
 
 export const freightSettingsStoredSchema = z.object({
   defaultRequiresCustomerApproval: z.boolean().optional(),

@@ -459,6 +459,133 @@ export async function voidFreightCommission(
   return { ok: response.ok(), status: response.status(), body };
 }
 
+export type FreightDocumentUploadInput = {
+  documentKind: string;
+  fileName?: string;
+  mimeType?: string;
+  buffer?: Buffer;
+  reference?: string;
+};
+
+const MINIMAL_PDF = Buffer.from(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+)
+
+export async function uploadFreightDocumentFixture(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+  input: FreightDocumentUploadInput,
+): Promise<{ attachmentId: string; extractionId: string; fileName: string }> {
+  const response = await request.post('/api/freight_operations/orders/attachments', {
+    headers: { Authorization: `Bearer ${token}` },
+    multipart: {
+      orderId,
+      documentKind: input.documentKind,
+      ...(input.reference ? { reference: input.reference } : {}),
+      file: {
+        name: input.fileName ?? `document-${uniqueFreightSuffix()}.pdf`,
+        mimeType: input.mimeType ?? 'application/pdf',
+        buffer: input.buffer ?? MINIMAL_PDF,
+      },
+    },
+    timeout: 30_000,
+  })
+  const payload = await readJsonSafe<{ item?: { id?: string; fileName?: string }; extractionId?: string }>(response)
+  expect(
+    response.ok(),
+    `document upload failed with ${response.status()}: ${JSON.stringify(payload)?.slice(0, 400)}`,
+  ).toBeTruthy()
+  expect(payload?.item?.id, 'upload response has no attachment id').toBeTruthy()
+  expect(payload?.extractionId, 'upload response has no extraction id').toBeTruthy()
+  return {
+    attachmentId: payload?.item?.id as string,
+    extractionId: payload?.extractionId as string,
+    fileName: payload?.item?.fileName ?? '',
+  }
+}
+
+export async function getFreightExtractions(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+): Promise<{ items: Array<JsonMap>; links: Array<JsonMap> }> {
+  const response = await apiRequest(
+    request,
+    'GET',
+    `/api/freight_operations/orders/extractions?orderId=${encodeURIComponent(orderId)}`,
+    { token },
+  )
+  const payload = await readJsonSafe<{ items?: JsonMap[]; links?: JsonMap[] }>(response)
+  return { items: payload?.items ?? [], links: payload?.links ?? [] }
+}
+
+export async function extractFreightDocumentFixture(
+  request: APIRequestContext,
+  token: string,
+  extractionId: string,
+  manualData?: Record<string, unknown>,
+): Promise<{ ok: boolean; status: number; body: JsonMap | null }> {
+  const response = await apiRequest(request, 'POST', '/api/freight_operations/orders/extractions/extract', {
+    token,
+    data: { id: extractionId, ...(manualData ? { manualData } : {}) },
+    retryTransport: false,
+  })
+  const body = await readJsonSafe<JsonMap>(response)
+  return { ok: response.ok(), status: response.status(), body }
+}
+
+export async function applyFreightExtractionFixture(
+  request: APIRequestContext,
+  token: string,
+  extractionId: string,
+  data?: Record<string, unknown>,
+  options: { overwriteFields?: string[]; overwriteContainers?: boolean; createExpenses?: boolean } = {},
+): Promise<{ ok: boolean; status: number; body: JsonMap | null }> {
+  const response = await apiRequest(request, 'POST', '/api/freight_operations/orders/extractions/apply', {
+    token,
+    data: {
+      id: extractionId,
+      ...(data ? { data } : {}),
+      ...(options.overwriteFields ? { overwriteFields: options.overwriteFields } : {}),
+      ...(options.overwriteContainers !== undefined ? { overwriteContainers: options.overwriteContainers } : {}),
+      ...(options.createExpenses !== undefined ? { createExpenses: options.createExpenses } : {}),
+    },
+    retryTransport: false,
+  })
+  const body = await readJsonSafe<JsonMap>(response)
+  return { ok: response.ok(), status: response.status(), body }
+}
+
+export async function discardFreightExtractionFixture(
+  request: APIRequestContext,
+  token: string,
+  extractionId: string,
+): Promise<{ ok: boolean; status: number; body: JsonMap | null }> {
+  const response = await apiRequest(request, 'POST', '/api/freight_operations/orders/extractions/discard', {
+    token,
+    data: { id: extractionId },
+    retryTransport: false,
+  })
+  const body = await readJsonSafe<JsonMap>(response)
+  return { ok: response.ok(), status: response.status(), body }
+}
+
+export async function getFreightOrderContainers(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+): Promise<Array<JsonMap>> {
+  const response = await apiRequest(
+    request,
+    'GET',
+    `/api/freight_operations/orders/containers?orderId=${encodeURIComponent(orderId)}`,
+    { token },
+  )
+  const payload = await readJsonSafe<{ items?: JsonMap[] }>(response)
+  return payload?.items ?? []
+}
+
 export async function createFreightOrderFixture(
   request: APIRequestContext,
   token: string,

@@ -96,6 +96,10 @@ const events = [
   { id: 'freight_operations.commission.voided', label: 'Driver Commission Voided', entity: 'commission', category: 'lifecycle' },
   { id: 'freight_operations.commission.included_in_payroll', label: 'Driver Commission Included in Payroll', entity: 'commission', category: 'lifecycle' },
   { id: 'freight_operations.commission.paid', label: 'Driver Commission Paid', entity: 'commission', category: 'lifecycle' },
+  { id: 'freight_operations.document.extraction_completed', label: 'Freight Document Facts Extracted', entity: 'document', category: 'lifecycle' },
+  { id: 'freight_operations.document.extraction_failed', label: 'Freight Document Extraction Failed', entity: 'document', category: 'lifecycle' },
+  { id: 'freight_operations.document.applied', label: 'Freight Document Facts Applied', entity: 'document', category: 'lifecycle' },
+  { id: 'freight_operations.document.discarded', label: 'Freight Document Extraction Discarded', entity: 'document', category: 'lifecycle' },
 ] as const
 
 export const eventsConfig = createModuleEvents({

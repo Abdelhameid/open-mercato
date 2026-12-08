@@ -56,6 +56,7 @@ function serializeExpense(row: FreightOrderExpense) {
     invoiceNumber: row.invoiceNumber ?? null,
     invoiceDate: row.invoiceDate ?? null,
     invoiceAttachmentId: row.invoiceAttachmentId ?? null,
+    extractionId: row.extractionId ?? null,
     apVendorInvoiceId: row.apVendorInvoiceId ?? null,
     position: row.position,
     notes: row.notes ?? null,

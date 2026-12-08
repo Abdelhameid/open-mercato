@@ -9,6 +9,8 @@ import {
   FreightContract,
   FreightContractRoute,
   FreightDeliveryNote,
+  FreightDocumentExtraction,
+  FreightDocumentLink,
   FreightOrder,
   FreightOrderExpense,
   FreightOrderMovement,
@@ -52,6 +54,8 @@ export const FREIGHT_ORDER_MOVEMENT_ENTITY_ID = 'freight_operations:freight_orde
 export const FREIGHT_ORDER_EXPENSE_ENTITY_ID = 'freight_operations:freight_order_expense' as const
 export const FREIGHT_COMMISSION_RULE_ENTITY_ID = 'freight_operations:freight_commission_rule' as const
 export const FREIGHT_COMMISSION_ACCRUAL_ENTITY_ID = 'freight_operations:freight_commission_accrual' as const
+export const FREIGHT_DOCUMENT_EXTRACTION_ENTITY_ID = 'freight_operations:freight_document_extraction' as const
+export const FREIGHT_DOCUMENT_LINK_ENTITY_ID = 'freight_operations:freight_document_link' as const
 
 export const freightOrderEvents = makeEvents<FreightOrder>('order')
 export const freightOrderIndexer = makeIndexer<FreightOrder>(FREIGHT_ORDER_ENTITY_ID)
@@ -97,3 +101,9 @@ export const freightCommissionRuleIndexer = makeIndexer<FreightCommissionRule>(F
 
 export const freightCommissionAccrualEvents = makeEvents<FreightCommissionAccrual>('commission')
 export const freightCommissionAccrualIndexer = makeIndexer<FreightCommissionAccrual>(FREIGHT_COMMISSION_ACCRUAL_ENTITY_ID)
+
+export const freightDocumentExtractionEvents = makeEvents<FreightDocumentExtraction>('document_extraction')
+export const freightDocumentExtractionIndexer = makeIndexer<FreightDocumentExtraction>(FREIGHT_DOCUMENT_EXTRACTION_ENTITY_ID)
+
+export const freightDocumentLinkEvents = makeEvents<FreightDocumentLink>('document_link')
+export const freightDocumentLinkIndexer = makeIndexer<FreightDocumentLink>(FREIGHT_DOCUMENT_LINK_ENTITY_ID)

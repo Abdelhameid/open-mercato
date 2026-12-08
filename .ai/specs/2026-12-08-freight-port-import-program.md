@@ -210,7 +210,7 @@ Upload → extract → review → apply, always human-in-the-loop.
 | 1 | Port order foundation: B/L columns, ports/container types/carriers, order containers with tare/billable weight, master-data screens and seeds | Implemented 2026-12-08 |
 | 2 | Movements and multi-leg assignment; own-fleet vs subcontracted; order status roll-up; driver workspace; legacy command guards | Implemented 2026-12-08 |
 | 3 | Expenses/appointments, commission rules, accrual on movement completion, recompute/void/sync-payroll | Implemented 2026-12-08 |
-| 4 | Document extraction: upload/extract/review/apply, B/L and invoice schemas, audit links | Pending |
+| 4 | Document extraction: upload/extract/review/apply, B/L and invoice schemas, audit links | Implemented 2026-12-08 |
 | 5 | Order close (sales invoice, AP drafts, HR incentives, conditional GL post), client statements, job summary, portal | Pending |
 
 Every phase ships unit tests plus Playwright `TC-FREIGHT-*` coverage; `TC-FREIGHT-001..021` stay
@@ -258,3 +258,11 @@ build. `freight_operations` is app-local and excluded from `template:sync`
   sync-payroll actions are exposed. Adds the commission-rules reference screen and the order
   expenses/commissions panels. Covered by unit tests (`commissionMath`, `commissionRules`) and
   TC-FREIGHT-026/027.
+- 2026-12-08: Phase 4 implemented: multipart document upload through
+  `attachmentService.createScoped` with order/document-kind links, AI extraction via the model
+  factory and `resolveAttachmentParts` (`generateObject`, temperature 0, 30 s timeout), the
+  manual `manualData` path for degraded operation, strict B/L/shipping/carrier/yard schemas with
+  normalizers, and human-reviewed apply that fills empty order fields (per-field overwrite
+  flags), merges containers by number, and creates deduplicated expenses from invoice lines.
+  `notConfigured`/`aiUnavailable` are audited and return HTTP 200. Adds the order documents panel
+  with upload and review dialogs. Covered by unit normalizer tests and TC-FREIGHT-028.

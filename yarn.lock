@@ -9387,6 +9387,7 @@ __metadata:
     gpt-tokenizer: "npm:^3.4.0"
     html-to-text: "npm:^10.0.0"
     jest: "npm:^30.4.2"
+    language-subtag-registry: "npm:^0.3.23"
     pino: "npm:^10.3.1"
     rate-limiter-flexible: "npm:^11.2.0"
     re2js: "npm:2.8.6"
@@ -26551,7 +26552,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"language-subtag-registry@npm:^0.3.20":
+"language-subtag-registry@npm:^0.3.20, language-subtag-registry@npm:^0.3.23":
   version: 0.3.23
   resolution: "language-subtag-registry@npm:0.3.23"
   checksum: 10/fe13ed74ab9f862db8e5747b98cc9aa08d52a19f85b5cdb4975cd364c8539bd2da3380e4560d2dbbd728ec33dff8a4b4421fcb2e5b1b1bdaa21d16f91a54d0d4

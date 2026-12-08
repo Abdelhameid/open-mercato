@@ -509,6 +509,10 @@ process.stdout.write(JSON.stringify(deepClone(doc), (_, v) =>
         const topLevel = args.path.split('/')[0]
         if (nodeBuiltins.has(topLevel)) return undefined
 
+        // Bundle static JSON data instead of externalizing it: Node's ESM loader
+        // rejects raw JSON imports without an import attribute at runtime.
+        if (args.path.endsWith('.json')) return undefined
+
         // Extract package name (handle scoped packages like @mikro-orm/core)
         const pkgName = args.path.startsWith('@')
           ? args.path.split('/').slice(0, 2).join('/')

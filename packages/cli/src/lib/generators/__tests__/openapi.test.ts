@@ -160,6 +160,37 @@ export function buildOpenApiDocument(modules: any[], options: any) {
     expect(openApiDoc.paths['/api/demo/details']?.get?.summary).toBe('package details')
   })
 
+  it('bundles JSON data imported from an external package', async () => {
+    touchFile(
+      path.join(tmpDir, 'node_modules', 'fake-json-pkg', 'package.json'),
+      '{"name":"fake-json-pkg","version":"1.0.0"}\n',
+    )
+    touchFile(
+      path.join(tmpDir, 'node_modules', 'fake-json-pkg', 'data', 'config.json'),
+      '{"summary":"summary from json"}\n',
+    )
+    touchFile(
+      path.join(tmpDir, 'packages', 'core', 'src', 'modules', 'demo', 'api', 'health', 'route.ts'),
+      [
+        "import config from 'fake-json-pkg/data/config.json'",
+        'export async function GET() { return new Response("ok") }',
+        'export const openApi = { GET: { summary: config.summary } }',
+        '',
+      ].join('\n'),
+    )
+    const resolver = createMockResolver([{ id: 'demo', from: '@open-mercato/core' }])
+    const result = await generateOpenApi({ resolver, quiet: true })
+
+    expect(result.errors).toEqual([])
+
+    const generatedPath = path.join(tmpDir, 'output', 'generated', 'openapi.generated.json')
+    const openApiDoc = JSON.parse(fs.readFileSync(generatedPath, 'utf8')) as {
+      paths: Record<string, { get?: { summary?: string } }>
+    }
+
+    expect(openApiDoc.paths['/api/demo/health']?.get?.summary).toBe('summary from json')
+  })
+
   it('skips route discovery and bundling when all tracked inputs are unchanged', async () => {
     touchFile(
       path.join(tmpDir, 'packages', 'core', 'src', 'modules', 'demo', 'api', 'health', 'route.ts'),

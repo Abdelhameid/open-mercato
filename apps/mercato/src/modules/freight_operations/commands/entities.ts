@@ -8,6 +8,7 @@ import {
   FreightContractRoute,
   FreightDeliveryNote,
   FreightOrder,
+  FreightOrderMovement,
   FreightPort,
   FreightTrip,
   FreightTripAbstract,
@@ -44,6 +45,7 @@ export const FREIGHT_PORT_ENTITY_ID = 'freight_operations:freight_port' as const
 export const FREIGHT_CONTAINER_TYPE_ENTITY_ID = 'freight_operations:freight_container_type' as const
 export const FREIGHT_CARRIER_ENTITY_ID = 'freight_operations:freight_carrier' as const
 export const FREIGHT_ORDER_CONTAINER_ENTITY_ID = 'freight_operations:freight_order_container' as const
+export const FREIGHT_ORDER_MOVEMENT_ENTITY_ID = 'freight_operations:freight_order_movement' as const
 
 export const freightOrderEvents = makeEvents<FreightOrder>('order')
 export const freightOrderIndexer = makeIndexer<FreightOrder>(FREIGHT_ORDER_ENTITY_ID)
@@ -77,3 +79,6 @@ export const freightContainerTypeIndexer = makeIndexer<FreightContainerType>(FRE
 
 export const freightCarrierEvents = makeEvents<FreightCarrier>('carrier')
 export const freightCarrierIndexer = makeIndexer<FreightCarrier>(FREIGHT_CARRIER_ENTITY_ID)
+
+export const freightMovementEvents = makeEvents<FreightOrderMovement>('movement')
+export const freightMovementIndexer = makeIndexer<FreightOrderMovement>(FREIGHT_ORDER_MOVEMENT_ENTITY_ID)

@@ -8,7 +8,7 @@ import { findWithDecryption } from '@open-mercato/shared/lib/encryption/find'
 import { isCrudHttpError } from '@open-mercato/shared/lib/crud/errors'
 import { createLogger } from '@open-mercato/shared/lib/logger'
 import type { EntityManager } from '@mikro-orm/postgresql'
-import { FreightDriverRestBreak, FreightOrder, FreightTrip } from '../../../data/entities'
+import { FreightDriverRestBreak, FreightOrder, FreightOrderMovement, FreightTrip } from '../../../data/entities'
 import { resolveDriverForUser } from '../../../lib/driverIdentity'
 import { buildChecklistWorkPayload, resolveDefaultChecklistTemplate } from '../../../lib/checklist'
 
@@ -21,6 +21,7 @@ export const metadata = {
 
 const ORDER_STATUSES = ['assigned', 'in_transit', 'delivered'] as const
 const TRIP_STATUSES = ['planned', 'dispatched', 'in_transit', 'delivered'] as const
+const MOVEMENT_STATUSES = ['assigned', 'in_transit', 'delivered'] as const
 
 export async function GET(req: Request) {
   try {
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
       )
     }
 
-    const [orders, trips, openBreak, checklistTemplate] = await Promise.all([
+    const [orders, trips, movements, openBreak, checklistTemplate] = await Promise.all([
       findWithDecryption(
         em,
         FreightOrder,
@@ -67,6 +68,19 @@ export async function GET(req: Request) {
         { orderBy: { executionDate: 'asc', createdAt: 'desc' }, limit: 100 },
         scope,
       ) as Promise<FreightTrip[]>,
+      findWithDecryption(
+        em,
+        FreightOrderMovement,
+        {
+          ...scope,
+          driverId: driver.id,
+          assignmentMode: 'own_fleet',
+          status: { $in: [...MOVEMENT_STATUSES] },
+          deletedAt: null,
+        },
+        { orderBy: { plannedStartAt: 'asc', createdAt: 'desc' }, limit: 100 },
+        scope,
+      ) as Promise<FreightOrderMovement[]>,
       em.findOne(FreightDriverRestBreak, {
         ...scope,
         driverId: driver.id,
@@ -75,6 +89,16 @@ export async function GET(req: Request) {
       }),
       resolveDefaultChecklistTemplate(em, scope),
     ])
+
+    const movementOrderIds = [...new Set(movements.map((movement) => movement.orderId))]
+    const movementOrders = movementOrderIds.length
+      ? await em.find(FreightOrder, {
+          ...scope,
+          id: { $in: movementOrderIds },
+          deletedAt: null,
+        })
+      : []
+    const movementOrderNumbers = new Map(movementOrders.map((order) => [order.id, order.orderNumber]))
 
     return NextResponse.json({
       driver,
@@ -102,6 +126,19 @@ export async function GET(req: Request) {
         customerSnapshot: trip.customerSnapshot,
         podReference: trip.podReference ?? null,
         updatedAt: trip.updatedAt ?? null,
+      })),
+      movements: movements.map((movement) => ({
+        id: movement.id,
+        orderId: movement.orderId,
+        orderNumber: movementOrderNumbers.get(movement.orderId) ?? null,
+        sequence: movement.sequence,
+        legType: movement.legType,
+        status: movement.status,
+        origin: movement.origin,
+        destination: movement.destination,
+        plannedStartAt: movement.plannedStartAt ?? null,
+        podReference: movement.podReference ?? null,
+        updatedAt: movement.updatedAt ?? null,
       })),
       openRestBreak: openBreak
         ? {
@@ -161,6 +198,19 @@ export const openApi: OpenApiRouteDoc = {
               executionStatus: z.string(),
               origin: z.string(),
               destination: z.string(),
+              updatedAt: z.string().nullable().optional(),
+            })),
+            movements: z.array(z.object({
+              id: z.string().uuid(),
+              orderId: z.string().uuid(),
+              orderNumber: z.string().nullable().optional(),
+              sequence: z.number(),
+              legType: z.string(),
+              status: z.string(),
+              origin: z.string(),
+              destination: z.string(),
+              plannedStartAt: z.string().nullable().optional(),
+              podReference: z.string().nullable().optional(),
               updatedAt: z.string().nullable().optional(),
             })),
             openRestBreak: z.object({

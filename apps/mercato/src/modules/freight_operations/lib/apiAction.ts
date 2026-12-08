@@ -55,6 +55,7 @@ export type FreightActionConfig<TResult> = {
   resourceKind: string
   resourceId: (input: Record<string, unknown>) => string
   commandId: string
+  operation?: 'create' | 'update' | 'delete'
   errorMessageKey: string
   errorFallback: string
   toResponse: (result: TResult, input: Record<string, unknown>) => Record<string, unknown>
@@ -82,7 +83,7 @@ export async function executeFreightAction<TResult>(
       input: {
         resourceKind: config.resourceKind,
         resourceId: config.resourceId(input),
-        operation: 'update',
+        operation: config.operation ?? 'update',
         mutationPayload: input,
       },
     })

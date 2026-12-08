@@ -2,11 +2,14 @@ import { z } from 'zod'
 import {
   ABSTRACT_LINE_RESOLUTIONS,
   ADJUSTMENT_NOTE_TYPES,
+  ASSIGNMENT_MODES,
   BILLING_CYCLES,
   CARGO_UNITS,
   CHARGE_KINDS,
   CONTAINER_SOURCES,
   DRIVER_INCENTIVE_TYPES,
+  MOVEMENT_STATUSES,
+  ORDER_LEG_TYPES,
   ORDER_TYPES,
   PAYMENT_METHODS,
   PORT_TYPES,
@@ -228,6 +231,88 @@ export const setOrderContainersSchema = z.object({
 
 export type SetOrderContainersInput = z.infer<typeof setOrderContainersSchema>
 export type OrderContainerInput = z.infer<typeof orderContainerInputSchema>
+
+const movementBaseSchema = z.object({
+  legType: z.enum(ORDER_LEG_TYPES).optional(),
+  origin: z.string().trim().min(1).max(500),
+  destination: z.string().trim().min(1).max(500),
+  originPortId: z.string().uuid().optional().nullable(),
+  originSnapshot: z.record(z.string(), z.unknown()).optional().nullable(),
+  destinationPortId: z.string().uuid().optional().nullable(),
+  destinationSnapshot: z.record(z.string(), z.unknown()).optional().nullable(),
+  plannedStartAt: z.string().datetime().or(z.date()).optional().nullable(),
+  plannedEndAt: z.string().datetime().or(z.date()).optional().nullable(),
+  distanceKm: nonNegativeAmount.optional().nullable(),
+  subcontractCostNet: nonNegativeAmount.optional().nullable(),
+  subcontractVatRate: vatRateSchema.optional().nullable(),
+  carrierInvoiceNumber: z.string().trim().max(200).optional().nullable(),
+  freightRevenueNet: nonNegativeAmount.optional().nullable(),
+  commissionExcluded: z.boolean().optional(),
+  notes: z.string().trim().max(4000).optional().nullable(),
+})
+
+export const createMovementSchema = movementBaseSchema.extend({
+  orderId: z.string().uuid(),
+})
+
+export const updateMovementSchema = movementBaseSchema.partial().extend({
+  id: z.string().uuid(),
+})
+
+export type CreateMovementInput = z.infer<typeof createMovementSchema>
+export type UpdateMovementInput = z.infer<typeof updateMovementSchema>
+
+export const movementActionSchema = z.object({ id: z.string().uuid() })
+
+export const assignMovementSchema = z
+  .object({
+    id: z.string().uuid(),
+    assignmentMode: z.enum(ASSIGNMENT_MODES),
+    vehicleId: z.string().uuid().optional().nullable(),
+    driverId: z.string().uuid().optional().nullable(),
+    vehicleSnapshot: z.record(z.string(), z.unknown()).optional().nullable(),
+    driverSnapshot: z.record(z.string(), z.unknown()).optional().nullable(),
+    transportTripId: z.string().uuid().optional().nullable(),
+    carrierId: z.string().uuid().optional().nullable(),
+    carrierSnapshot: z.record(z.string(), z.unknown()).optional().nullable(),
+    carrierDriverName: z.string().trim().max(500).optional().nullable(),
+    carrierVehiclePlate: z.string().trim().max(50).optional().nullable(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.assignmentMode === 'own_fleet') {
+      if (!data.vehicleId) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A vehicle is required for an own-fleet movement', path: ['vehicleId'] })
+      }
+      if (!data.driverId) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A driver is required for an own-fleet movement', path: ['driverId'] })
+      }
+      return
+    }
+    if (!data.carrierId) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A carrier is required for a subcontracted movement', path: ['carrierId'] })
+    }
+    if (data.vehicleId || data.driverId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'A subcontracted movement cannot use an own-fleet vehicle or driver',
+        path: ['carrierId'],
+      })
+    }
+  })
+
+export type AssignMovementInput = z.infer<typeof assignMovementSchema>
+
+export const deliverMovementSchema = z.object({
+  id: z.string().uuid(),
+  podDocumentId: z.string().uuid().optional().nullable(),
+  podReference: z.string().trim().max(500).optional().nullable(),
+  podReceivedAt: z.string().datetime().or(z.date()).optional().nullable(),
+  podReceivedByName: z.string().trim().max(500).optional().nullable(),
+})
+
+export type DeliverMovementInput = z.infer<typeof deliverMovementSchema>
+
+export const MOVEMENT_STATUS_QUERY_VALUES = MOVEMENT_STATUSES
 
 export const checklistTemplateItemSchema = z.object({
   key: z.string().trim().min(1).max(100),
@@ -658,6 +743,17 @@ export const driverActionSchema = z.discriminatedUnion('type', [
     podSignatureDocumentId: z.string().uuid().optional().nullable(),
     podReceivedByName: z.string().trim().max(500).optional().nullable(),
     checklist: checklistSubmissionSchema.optional().nullable(),
+  }),
+  z.object({
+    type: z.literal('movement_dispatch'),
+    movementId: z.string().uuid(),
+  }),
+  z.object({
+    type: z.literal('movement_deliver'),
+    movementId: z.string().uuid(),
+    podReference: z.string().trim().max(500).optional().nullable(),
+    podDocumentId: z.string().uuid().optional().nullable(),
+    podReceivedByName: z.string().trim().max(500).optional().nullable(),
   }),
   z.object({
     type: z.literal('rest_start'),

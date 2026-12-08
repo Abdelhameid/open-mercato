@@ -28,6 +28,7 @@ import { FreightPaymentsPanel } from './FreightPaymentsPanel'
 import { DeliveryNotesSection } from './DeliveryNotesSection'
 import { ChecklistRunsSection } from './ChecklistRunsSection'
 import { OrderContainersSection } from './OrderContainersSection'
+import { OrderMovementsSection } from './OrderMovementsSection'
 import { buildAttachmentFileUrl } from '@open-mercato/core/modules/attachments/lib/imageUrls'
 import type { FreightOrderRow, FreightOrderStatus } from './FreightOrdersTable'
 
@@ -187,6 +188,7 @@ export default function FreightOrderDetail({ id }: { id: string }) {
   const closeStatus = String(rawOrder.close_status ?? 'open')
   const isPortImport = orderType === 'port_import'
   const canEditContainers = (status === 'draft' || status === 'confirmed') && closeStatus === 'open'
+  const canEditMovements = closeStatus === 'open' && status !== 'cancelled' && status !== 'invoiced'
   const portLoading = rawOrder.port_of_loading_snapshot as Record<string, unknown> | null | undefined
   const portDischarge = rawOrder.port_of_discharge_snapshot as Record<string, unknown> | null | undefined
 
@@ -453,11 +455,18 @@ export default function FreightOrderDetail({ id }: { id: string }) {
           </div>
 
           {isPortImport ? (
-            <OrderContainersSection
-              orderId={order.id}
-              canEdit={canEditContainers}
-              onChanged={() => { void query.refetch() }}
-            />
+            <>
+              <OrderContainersSection
+                orderId={order.id}
+                canEdit={canEditContainers}
+                onChanged={() => { void query.refetch() }}
+              />
+              <OrderMovementsSection
+                orderId={order.id}
+                canEdit={canEditMovements}
+                onChanged={() => { void query.refetch() }}
+              />
+            </>
           ) : null}
 
           {status !== 'draft' && status !== 'cancelled' ? (

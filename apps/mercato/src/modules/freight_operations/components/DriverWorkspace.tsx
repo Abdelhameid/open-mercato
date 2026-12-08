@@ -5,6 +5,7 @@ import { AlertTriangle, Coffee, MapPin, Navigation, Play, Square, Truck } from '
 import { Page, PageBody, PageHeader } from '@open-mercato/ui/backend/Page'
 import { Badge } from '@open-mercato/ui/primitives/badge'
 import { Button } from '@open-mercato/ui/primitives/button'
+import { Input } from '@open-mercato/ui/primitives/input'
 import { Textarea } from '@open-mercato/ui/primitives/textarea'
 import {
   Dialog,
@@ -56,11 +57,26 @@ type DriverTrip = {
   updatedAt?: string | null
 }
 
+type DriverMovement = {
+  id: string
+  orderId: string
+  orderNumber?: string | null
+  sequence: number
+  legType: string
+  status: 'assigned' | 'in_transit' | 'delivered'
+  origin: string
+  destination: string
+  plannedStartAt?: string | null
+  podReference?: string | null
+  updatedAt?: string | null
+}
+
 type DriverWork = {
   driver: { id: string; fullName: string; phone: string; status: string }
   checklist: DriverChecklistWork | null
   orders: DriverOrder[]
   trips: DriverTrip[]
+  movements: DriverMovement[]
   openRestBreak: { id: string; tripId: string | null; startedAt: string } | null
 }
 
@@ -105,6 +121,66 @@ function DriverPwaBootstrap() {
   return null
 }
 
+function MovementDeliverDialog({
+  movement,
+  onOpenChange,
+  onDeliver,
+}: {
+  movement: DriverMovement | null
+  onOpenChange: (open: boolean) => void
+  onDeliver: (podReference: string) => Promise<void>
+}) {
+  const t = useT()
+  const [podReference, setPodReference] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+
+  React.useEffect(() => {
+    if (!movement) return
+    setPodReference(movement.podReference ?? '')
+  }, [movement])
+
+  const submit = React.useCallback(async () => {
+    setBusy(true)
+    try {
+      await onDeliver(podReference)
+    } finally {
+      setBusy(false)
+    }
+  }, [onDeliver, podReference])
+
+  const handleKeyDown = useDialogKeyHandler({
+    onConfirm: () => { void submit() },
+    onCancel: () => onOpenChange(false),
+  })
+
+  return (
+    <Dialog open={movement !== null} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md" onKeyDown={handleKeyDown}>
+        <DialogHeader>
+          <DialogTitle>{t('freight_operations.driver.movementPodTitle', 'Record movement delivery')}</DialogTitle>
+          <DialogDescription>
+            {movement ? `${movement.orderNumber ?? ''} · ${movement.origin} → ${movement.destination}` : ''}
+          </DialogDescription>
+        </DialogHeader>
+        <Input
+          value={podReference}
+          onChange={(event) => setPodReference(event.target.value)}
+          placeholder={t('freight_operations.driver.movementPodReference', 'POD reference')}
+          aria-label={t('freight_operations.driver.movementPodReference', 'POD reference')}
+        />
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t('common.cancel', 'Cancel')}
+          </Button>
+          <Button type="button" disabled={busy || !podReference.trim()} onClick={() => { void submit() }}>
+            {t('freight_operations.driver.deliver', 'Deliver')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export default function DriverWorkspace() {
   const t = useT()
   const locale = useLocale()
@@ -112,6 +188,7 @@ export default function DriverWorkspace() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [deliverTarget, setDeliverTarget] = React.useState<DeliverTarget | null>(null)
+  const [movementDeliverTarget, setMovementDeliverTarget] = React.useState<DriverMovement | null>(null)
   const [sosOpen, setSosOpen] = React.useState(false)
 
   const { runMutation, retryLastMutation } = useGuardedMutation<{
@@ -168,6 +245,7 @@ export default function DriverWorkspace() {
       })
       flash(t('freight_operations.driver.actionSuccess', 'Updated.'), 'success')
       await load()
+      return true
     } catch (caught) {
       flash(
         caught instanceof Error && caught.message
@@ -175,6 +253,7 @@ export default function DriverWorkspace() {
           : t('freight_operations.driver.actionError', 'Unable to update the workflow.'),
         'error',
       )
+      return false
     }
   }, [load, retryLastMutation, runMutation, t])
 
@@ -261,6 +340,56 @@ export default function DriverWorkspace() {
                           updatedAt: order.updatedAt,
                         })}
                       >
+                        {t('freight_operations.driver.deliver', 'Deliver')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
+            </section>
+
+            <section className="flex flex-col gap-3">
+              <h2 className="text-sm font-semibold text-foreground">{t('freight_operations.driver.movements', 'Port movements')}</h2>
+              {work.movements.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t('freight_operations.driver.noMovements', 'No assigned movements.')}</p>
+              ) : work.movements.map((movement) => (
+                <article key={movement.id} className="rounded-lg border border-border bg-card p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <MapPin aria-hidden className="size-4 text-muted-foreground" />
+                      <span className="text-sm font-semibold text-foreground">
+                        {movement.orderNumber ?? movement.orderId} · {t('freight_operations.driver.movementLeg', 'Leg {sequence}', { sequence: movement.sequence })}
+                      </span>
+                    </div>
+                    <Badge variant="secondary">{movement.status.replaceAll('_', ' ')}</Badge>
+                  </div>
+                  <p className="mt-2 text-sm text-foreground">{movement.origin} → {movement.destination}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('freight_operations.driver.movementPlanned', 'Planned')}: {formatFreightDate(movement.plannedStartAt, locale)}
+                  </p>
+                  <div className="mt-2 flex flex-col gap-2">
+                    <NavigationLinks location={movement.origin} label={t('freight_operations.driver.routeToOrigin', 'Route to origin')} />
+                    <NavigationLinks location={movement.destination} label={t('freight_operations.driver.routeToDestination', 'Route to destination')} />
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {movement.status === 'assigned' ? (
+                      <Button
+                        type="button"
+                        onClick={() => { void runAction(
+                          { type: 'movement_dispatch', movementId: movement.id },
+                          {
+                            resourceKind: 'freight_operations:freight_order_movement',
+                            resourceId: movement.id,
+                            updatedAt: movement.updatedAt,
+                          },
+                        ) }}
+                      >
+                        <Play aria-hidden className="me-2 size-4" />
+                        {t('freight_operations.driver.start', 'Start')}
+                      </Button>
+                    ) : null}
+                    {movement.status === 'in_transit' ? (
+                      <Button type="button" onClick={() => setMovementDeliverTarget(movement)}>
                         {t('freight_operations.driver.deliver', 'Deliver')}
                       </Button>
                     ) : null}
@@ -376,6 +505,24 @@ export default function DriverWorkspace() {
               updatedAt: target.updatedAt,
             },
           )
+        }}
+      />
+
+      <MovementDeliverDialog
+        movement={movementDeliverTarget}
+        onOpenChange={(open) => { if (!open) setMovementDeliverTarget(null) }}
+        onDeliver={async (podReference) => {
+          const target = movementDeliverTarget
+          if (!target) return
+          const ok = await runAction(
+            { type: 'movement_deliver', movementId: target.id, podReference },
+            {
+              resourceKind: 'freight_operations:freight_order_movement',
+              resourceId: target.id,
+              updatedAt: target.updatedAt,
+            },
+          )
+          if (ok) setMovementDeliverTarget(null)
         }}
       />
 

@@ -11,13 +11,18 @@ import { getCommandInterceptorHttpRejection } from '@open-mercato/shared/lib/com
 import { runRouteMutationGuards } from '@open-mercato/shared/lib/crud/route-mutation-guard'
 import { createLogger } from '@open-mercato/shared/lib/logger'
 import type { CommandBus, CommandRuntimeContext } from '@open-mercato/shared/lib/commands'
-import { FreightOrder, FreightTrip } from '../../../data/entities'
+import { FreightOrder, FreightOrderMovement, FreightTrip } from '../../../data/entities'
 import { driverActionSchema } from '../../../data/validators'
 import { resolveDriverForUser } from '../../../lib/driverIdentity'
-import { FREIGHT_ORDER_ENTITY_ID, FREIGHT_TRIP_ENTITY_ID } from '../../../commands/entities'
+import {
+  FREIGHT_ORDER_ENTITY_ID,
+  FREIGHT_ORDER_MOVEMENT_ENTITY_ID,
+  FREIGHT_TRIP_ENTITY_ID,
+} from '../../../commands/entities'
 import '../../../commands/orders'
 import '../../../commands/trips'
 import '../../../commands/driver'
+import '../../../commands/movements'
 
 const logger = createLogger('freight_operations')
 
@@ -49,10 +54,10 @@ export async function POST(req: Request) {
     const raw = await readJsonSafe(req, {})
     const input = driverActionSchema.parse(raw ?? {})
     if (
-      (input.type === 'order_deliver' || input.type === 'trip_deliver')
+      (input.type === 'order_deliver' || input.type === 'trip_deliver' || input.type === 'movement_deliver')
       && !input.podReference
       && !input.podDocumentId
-      && !input.podSignatureDocumentId
+      && !('podSignatureDocumentId' in input && input.podSignatureDocumentId)
     ) {
       return NextResponse.json(
         { error: 'A proof of delivery reference, document or signature is required' },
@@ -88,6 +93,19 @@ export async function POST(req: Request) {
       }
       resourceKind = FREIGHT_TRIP_ENTITY_ID
       resourceId = trip.id
+    } else if (input.type === 'movement_dispatch' || input.type === 'movement_deliver') {
+      const movement = await em.findOne(FreightOrderMovement, {
+        id: input.movementId,
+        tenantId: scope.tenantId,
+        organizationId: scope.organizationId,
+        deletedAt: null,
+      })
+      if (!movement) return NextResponse.json({ error: 'Movement not found' }, { status: 404 })
+      if (movement.driverId !== driver.id || movement.assignmentMode !== 'own_fleet') {
+        return NextResponse.json({ error: 'This movement is not assigned to you.' }, { status: 403 })
+      }
+      resourceKind = FREIGHT_ORDER_MOVEMENT_ENTITY_ID
+      resourceId = movement.id
     } else if (input.type === 'sos') {
       resourceKind = DRIVER_ALERT_RESOURCE
       resourceId = input.tripId ?? input.orderId ?? driver.id
@@ -157,6 +175,19 @@ export async function POST(req: Request) {
           ...(input.checklist ? { checklist: input.checklist } : {}),
         }
         break
+      case 'movement_dispatch':
+        commandId = 'freight_operations.movements.dispatch'
+        commandInput = { id: input.movementId }
+        break
+      case 'movement_deliver':
+        commandId = 'freight_operations.movements.deliver'
+        commandInput = {
+          id: input.movementId,
+          podReference: input.podReference ?? null,
+          podDocumentId: input.podDocumentId ?? null,
+          ...(input.podReceivedByName ? { podReceivedByName: input.podReceivedByName } : {}),
+        }
+        break
       case 'rest_start':
         commandId = 'freight_operations.driver.rest_start'
         commandInput = { driverId: driver.id, tripId: input.tripId ?? null }
@@ -201,7 +232,7 @@ export const openApi: OpenApiRouteDoc = {
   summary: 'Driver workspace actions',
   methods: {
     POST: {
-      summary: 'Start or deliver an assigned order/trip, record a rest break, or raise SOS',
+      summary: 'Start or deliver an assigned order/trip/movement, record a rest break, or raise SOS',
       requestBody: { contentType: 'application/json', schema: driverActionSchema },
       responses: [
         {

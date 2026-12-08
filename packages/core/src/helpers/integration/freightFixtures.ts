@@ -215,6 +215,98 @@ export async function createFreightCarrierFixture(
   }, ['id', 'carrierId']);
 }
 
+export async function createApVendorFixture(
+  request: APIRequestContext,
+  token: string,
+  overrides: { code?: string; name?: string } = {},
+): Promise<string> {
+  const suffix = uniqueFreightSuffix();
+  return createFreightEntity(request, token, '/api/financial/ap/vendors', {
+    code: overrides.code ?? `QAV${Date.now().toString(36).toUpperCase()}${fixtureCounter}`,
+    name: overrides.name ?? `QA vendor ${suffix}`,
+    isActive: true,
+  }, ['id', 'vendorId']);
+}
+
+export type FreightMovementFixtureInput = {
+  legType?: string;
+  origin?: string;
+  destination?: string;
+  plannedStartAt?: string;
+  plannedEndAt?: string;
+  distanceKm?: string | number;
+  subcontractCostNet?: string | number;
+  notes?: string;
+};
+
+export async function createFreightMovementFixture(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+  input: FreightMovementFixtureInput = {},
+): Promise<string> {
+  return createFreightEntity(request, token, '/api/freight_operations/orders/movements', {
+    orderId,
+    legType: input.legType ?? 'port_to_yard',
+    origin: input.origin ?? 'Jeddah Port',
+    destination: input.destination ?? 'Holding yard',
+    ...(input.plannedStartAt ? { plannedStartAt: input.plannedStartAt } : {}),
+    ...(input.plannedEndAt ? { plannedEndAt: input.plannedEndAt } : {}),
+    ...(input.distanceKm !== undefined ? { distanceKm: input.distanceKm } : {}),
+    ...(input.subcontractCostNet !== undefined ? { subcontractCostNet: input.subcontractCostNet } : {}),
+    ...(input.notes ? { notes: input.notes } : {}),
+  }, ['id', 'movementId']);
+}
+
+export async function assignFreightMovementFixture(
+  request: APIRequestContext,
+  token: string,
+  movementId: string,
+  data: Record<string, unknown>,
+): Promise<void> {
+  const response = await apiRequest(request, 'POST', '/api/freight_operations/orders/movements/assign', {
+    token,
+    data: { id: movementId, ...data },
+    retryTransport: false,
+  });
+  const body = await readJsonSafe(response);
+  expect(
+    response.ok(),
+    `movement assign failed with ${response.status()}: ${JSON.stringify(body)?.slice(0, 400)}`,
+  ).toBeTruthy();
+}
+
+export async function runFreightMovementAction(
+  request: APIRequestContext,
+  token: string,
+  movementId: string,
+  action: 'dispatch' | 'start' | 'deliver' | 'complete' | 'cancel' | 'reopen',
+  data: Record<string, unknown> = {},
+): Promise<{ ok: boolean; status: number; body: JsonMap | null }> {
+  const response = await apiRequest(request, 'POST', `/api/freight_operations/orders/movements/${action}`, {
+    token,
+    data: { id: movementId, ...data },
+    retryTransport: false,
+  });
+  const body = await readJsonSafe<JsonMap>(response);
+  return { ok: response.ok(), status: response.status(), body };
+}
+
+export async function getFreightMovements(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+): Promise<Array<JsonMap>> {
+  const response = await apiRequest(
+    request,
+    'GET',
+    `/api/freight_operations/orders/movements?orderId=${encodeURIComponent(orderId)}`,
+    { token },
+  );
+  const payload = await readJsonSafe<{ items?: JsonMap[] }>(response);
+  return payload?.items ?? [];
+}
+
 export async function createFreightOrderFixture(
   request: APIRequestContext,
   token: string,

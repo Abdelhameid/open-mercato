@@ -208,7 +208,7 @@ Upload → extract → review → apply, always human-in-the-loop.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Port order foundation: B/L columns, ports/container types/carriers, order containers with tare/billable weight, master-data screens and seeds | Implemented 2026-12-08 |
-| 2 | Movements and multi-leg assignment; own-fleet vs subcontracted; order status roll-up; driver workspace; legacy command guards | Pending |
+| 2 | Movements and multi-leg assignment; own-fleet vs subcontracted; order status roll-up; driver workspace; legacy command guards | Implemented 2026-12-08 |
 | 3 | Expenses/appointments, commission rules, accrual on movement completion, recompute/void/sync-payroll | Pending |
 | 4 | Document extraction: upload/extract/review/apply, B/L and invoice schemas, audit links | Pending |
 | 5 | Order close (sales invoice, AP drafts, HR incentives, conditional GL post), client statements, job summary, portal | Pending |
@@ -245,3 +245,7 @@ build. `freight_operations` is app-local and excluded from `template:sync`
   container types, carriers, order containers with tare/billable-weight derivation, master-data
   APIs/screens, Arabic-first locale keys, seeds, migration, unit and Playwright coverage
   (TC-FREIGHT-022/023). Phases 2–5 remain pending.
+- 2026-12-08: Phase 2 implemented: `freight_order_movements` with own-fleet/subcontracted
+  assignment, per-leg dispatch/deliver/complete/cancel/reopen, order status roll-up, driver
+  workspace movement list and actions, and guards that keep port orders out of the legacy
+  order-level execution/invoice commands. Covered by TC-FREIGHT-024/025.

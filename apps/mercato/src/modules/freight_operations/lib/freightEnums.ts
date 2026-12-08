@@ -27,6 +27,9 @@ export const ORDER_TYPE_VALUES = ['land', 'port_import'] as const
 export const PORT_TYPE_VALUES = ['sea', 'land', 'air', 'dry_port'] as const
 export const CONTAINER_SOURCE_VALUES = ['manual', 'extracted'] as const
 export const CLOSE_STATUS_VALUES = ['open', 'in_progress', 'closed', 'failed'] as const
+export const ORDER_LEG_TYPE_VALUES = ['port_to_yard', 'yard_to_warehouse', 'warehouse_to_destination', 'port_to_destination', 'other'] as const
+export const MOVEMENT_STATUS_VALUES = ['planned', 'assigned', 'in_transit', 'delivered', 'completed', 'cancelled'] as const
+export const ASSIGNMENT_MODE_VALUES = ['own_fleet', 'subcontracted'] as const
 
 export const ORDER_TYPE_FALLBACKS: Record<string, string> = {
   land: 'Land / factory',
@@ -45,6 +48,28 @@ export const CLOSE_STATUS_FALLBACKS: Record<string, string> = {
   in_progress: 'Closing',
   closed: 'Closed',
   failed: 'Close failed',
+}
+
+export const ORDER_LEG_TYPE_FALLBACKS: Record<string, string> = {
+  port_to_yard: 'Port → yard',
+  yard_to_warehouse: 'Yard → warehouse',
+  warehouse_to_destination: 'Warehouse → destination',
+  port_to_destination: 'Port → destination',
+  other: 'Other',
+}
+
+export const MOVEMENT_STATUS_FALLBACKS: Record<string, string> = {
+  planned: 'Planned',
+  assigned: 'Assigned',
+  in_transit: 'In transit',
+  delivered: 'Delivered',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+}
+
+export const ASSIGNMENT_MODE_FALLBACKS: Record<string, string> = {
+  own_fleet: 'Own fleet',
+  subcontracted: 'Subcontracted',
 }
 
 export const CONTRACT_STATUS_FALLBACKS: Record<string, string> = {

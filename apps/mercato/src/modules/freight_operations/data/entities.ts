@@ -25,6 +25,15 @@ export type ContainerSource = (typeof CONTAINER_SOURCES)[number]
 export const CLOSE_STATUSES = ['open', 'in_progress', 'closed', 'failed'] as const
 export type CloseStatus = (typeof CLOSE_STATUSES)[number]
 
+export const ORDER_LEG_TYPES = ['port_to_yard', 'yard_to_warehouse', 'warehouse_to_destination', 'port_to_destination', 'other'] as const
+export type OrderLegType = (typeof ORDER_LEG_TYPES)[number]
+
+export const MOVEMENT_STATUSES = ['planned', 'assigned', 'in_transit', 'delivered', 'completed', 'cancelled'] as const
+export type MovementStatus = (typeof MOVEMENT_STATUSES)[number]
+
+export const ASSIGNMENT_MODES = ['own_fleet', 'subcontracted'] as const
+export type AssignmentMode = (typeof ASSIGNMENT_MODES)[number]
+
 export const CONTRACT_STATUSES = ['draft', 'active', 'suspended', 'terminated'] as const
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number]
 
@@ -1946,6 +1955,150 @@ export class FreightOrderContainer {
   deletedAt?: Date | null
 }
 
+@Entity({ tableName: 'freight_order_movements' })
+@Index({ name: 'freight_order_movements_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_order_movements_order_idx', properties: ['organizationId', 'orderId', 'sequence'] })
+@Index({ name: 'freight_order_movements_status_idx', properties: ['organizationId', 'status', 'plannedStartAt'] })
+@Index({ name: 'freight_order_movements_driver_idx', properties: ['organizationId', 'driverId', 'actualStartAt'] })
+@Index({ name: 'freight_order_movements_carrier_idx', properties: ['organizationId', 'carrierId', 'status'] })
+@Index({
+  name: 'freight_order_movements_sequence_unique_idx',
+  expression:
+    'create unique index "freight_order_movements_sequence_unique_idx" on "freight_order_movements" ("organization_id", "tenant_id", "order_id", "sequence") where deleted_at is null',
+})
+export class FreightOrderMovement {
+  [OptionalProps]?: 'status' | 'legType' | 'assignmentMode' | 'commissionExcluded' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ name: 'order_id', type: 'uuid' })
+  orderId!: string
+
+  @Property({ type: 'integer' })
+  sequence!: number
+
+  @Enum({ items: [...ORDER_LEG_TYPES], type: 'text', name: 'leg_type', default: 'other' })
+  legType: OrderLegType = 'other'
+
+  @Enum({ items: [...MOVEMENT_STATUSES], type: 'text', name: 'status', default: 'planned' })
+  status: MovementStatus = 'planned'
+
+  @Property({ type: 'text' })
+  origin!: string
+
+  @Property({ type: 'text' })
+  destination!: string
+
+  @Property({ name: 'origin_port_id', type: 'uuid', nullable: true })
+  originPortId?: string | null
+
+  @Property({ name: 'origin_snapshot', type: 'jsonb', nullable: true })
+  originSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'destination_port_id', type: 'uuid', nullable: true })
+  destinationPortId?: string | null
+
+  @Property({ name: 'destination_snapshot', type: 'jsonb', nullable: true })
+  destinationSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'planned_start_at', type: Date, nullable: true })
+  plannedStartAt?: Date | null
+
+  @Property({ name: 'planned_end_at', type: Date, nullable: true })
+  plannedEndAt?: Date | null
+
+  @Property({ name: 'actual_start_at', type: Date, nullable: true })
+  actualStartAt?: Date | null
+
+  @Property({ name: 'actual_end_at', type: Date, nullable: true })
+  actualEndAt?: Date | null
+
+  @Enum({ items: [...ASSIGNMENT_MODES], type: 'text', name: 'assignment_mode', default: 'own_fleet' })
+  assignmentMode: AssignmentMode = 'own_fleet'
+
+  @Property({ name: 'vehicle_id', type: 'uuid', nullable: true })
+  vehicleId?: string | null
+
+  @Property({ name: 'driver_id', type: 'uuid', nullable: true })
+  driverId?: string | null
+
+  @Property({ name: 'vehicle_snapshot', type: 'jsonb', nullable: true })
+  vehicleSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'driver_snapshot', type: 'jsonb', nullable: true })
+  driverSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'transport_trip_id', type: 'uuid', nullable: true })
+  transportTripId?: string | null
+
+  @Property({ name: 'carrier_id', type: 'uuid', nullable: true })
+  carrierId?: string | null
+
+  @Property({ name: 'carrier_snapshot', type: 'jsonb', nullable: true })
+  carrierSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'carrier_driver_name', type: 'text', nullable: true })
+  carrierDriverName?: string | null
+
+  @Property({ name: 'carrier_vehicle_plate', type: 'text', nullable: true })
+  carrierVehiclePlate?: string | null
+
+  @Property({ name: 'distance_km', type: 'numeric', precision: 18, scale: 2, nullable: true })
+  distanceKm?: string | null
+
+  @Property({ name: 'subcontract_cost_net', type: 'numeric', precision: 18, scale: 4, nullable: true })
+  subcontractCostNet?: string | null
+
+  @Property({ name: 'subcontract_vat_rate', type: 'numeric', precision: 5, scale: 2, nullable: true })
+  subcontractVatRate?: string | null
+
+  @Property({ name: 'carrier_invoice_number', type: 'text', nullable: true })
+  carrierInvoiceNumber?: string | null
+
+  @Property({ name: 'carrier_ap_invoice_id', type: 'uuid', nullable: true })
+  carrierApInvoiceId?: string | null
+
+  @Property({ name: 'freight_revenue_net', type: 'numeric', precision: 18, scale: 4, nullable: true })
+  freightRevenueNet?: string | null
+
+  @Property({ name: 'commission_excluded', type: 'boolean', default: false })
+  commissionExcluded: boolean = false
+
+  @Property({ name: 'pod_document_id', type: 'uuid', nullable: true })
+  podDocumentId?: string | null
+
+  @Property({ name: 'pod_reference', type: 'text', nullable: true })
+  podReference?: string | null
+
+  @Property({ name: 'pod_received_at', type: Date, nullable: true })
+  podReceivedAt?: Date | null
+
+  @Property({ name: 'pod_received_by_name', type: 'text', nullable: true })
+  podReceivedByName?: string | null
+
+  @Property({ type: 'text', nullable: true })
+  notes?: string | null
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
 export const FREIGHT_ENTITIES = [
   FreightOrder,
   FreightContract,
@@ -1967,4 +2120,5 @@ export const FREIGHT_ENTITIES = [
   FreightContainerType,
   FreightCarrier,
   FreightOrderContainer,
+  FreightOrderMovement,
 ] as const

@@ -73,6 +73,16 @@ const events = [
   { id: 'freight_operations.carrier.updated', label: 'Freight Carrier Updated', entity: 'carrier', category: 'crud' },
   { id: 'freight_operations.carrier.deleted', label: 'Freight Carrier Deleted', entity: 'carrier', category: 'crud' },
   { id: 'freight_operations.order.containers_updated', label: 'Freight Order Containers Updated', entity: 'order', category: 'custom' },
+  { id: 'freight_operations.movement.created', label: 'Freight Movement Created', entity: 'movement', category: 'crud' },
+  { id: 'freight_operations.movement.updated', label: 'Freight Movement Updated', entity: 'movement', category: 'crud' },
+  { id: 'freight_operations.movement.deleted', label: 'Freight Movement Deleted', entity: 'movement', category: 'crud' },
+  { id: 'freight_operations.movement.assigned', label: 'Freight Movement Assigned', entity: 'movement', category: 'lifecycle' },
+  { id: 'freight_operations.movement.dispatched', label: 'Freight Movement Dispatched', entity: 'movement', category: 'lifecycle' },
+  { id: 'freight_operations.movement.started', label: 'Freight Movement Started', entity: 'movement', category: 'lifecycle' },
+  { id: 'freight_operations.movement.delivered', label: 'Freight Movement Delivered', entity: 'movement', category: 'lifecycle' },
+  { id: 'freight_operations.movement.completed', label: 'Freight Movement Completed', entity: 'movement', category: 'lifecycle' },
+  { id: 'freight_operations.movement.cancelled', label: 'Freight Movement Cancelled', entity: 'movement', category: 'lifecycle' },
+  { id: 'freight_operations.movement.reopened', label: 'Freight Movement Reopened', entity: 'movement', category: 'lifecycle' },
 ] as const
 
 export const eventsConfig = createModuleEvents({

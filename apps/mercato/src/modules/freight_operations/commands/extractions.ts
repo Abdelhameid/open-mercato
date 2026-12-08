@@ -171,7 +171,7 @@ const createExtractionCommand: CommandHandler<CreateExtractionInput, { extractio
     const em = entityManager(ctx)
     const extraction = await em.transactional(async (tx) => {
       const order = await resolveScopedOrder(tx, scope, input.orderId)
-      if (order.closeStatus !== 'open') {
+      if (order.closeStatus !== 'open' && order.closeStatus !== 'failed') {
         return raiseFreightError(409, 'order_closed', 'A closed order cannot receive new documents.')
       }
       const existing = await tx.findOne(FreightDocumentExtraction, {
@@ -609,7 +609,7 @@ const applyExtractionCommand: CommandHandler<ApplyExtractionInput, { extractionI
         return raiseFreightError(409, 'extraction_empty', 'Run the extraction before applying its facts.')
       }
       const order = await resolveScopedOrder(tx, scope, extraction.orderId)
-      if (order.closeStatus !== 'open') {
+      if (order.closeStatus !== 'open' && order.closeStatus !== 'failed') {
         return raiseFreightError(409, 'order_closed', 'A closed order cannot be changed by extraction.')
       }
       extraction.status = 'processing'

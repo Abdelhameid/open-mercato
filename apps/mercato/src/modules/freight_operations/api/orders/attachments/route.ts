@@ -107,7 +107,7 @@ export async function POST(req: Request) {
         { status: 409 },
       )
     }
-    if (order.closeStatus !== 'open') {
+    if (order.closeStatus !== 'open' && order.closeStatus !== 'failed') {
       return NextResponse.json(
         { error: context.translate('freight_operations.errors.order_closed', 'A closed order cannot receive new documents.') },
         { status: 409 },

@@ -25,6 +25,7 @@ export const features = [
   { id: 'freight.driver_app', title: 'Use the driver workspace', module: 'freight_operations' },
   { id: 'freight.settings.manage', title: 'Manage freight settings', module: 'freight_operations', dependsOn: ['freight.read'] },
   { id: 'freight.admin', title: 'Administer freight operations', module: 'freight_operations', dependsOn: ['freight.settings.manage'] },
+  { id: 'portal.freight.statements.view', title: 'View portal freight account statements', module: 'freight_operations' },
 ]
 
 export default features

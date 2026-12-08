@@ -119,6 +119,37 @@ export default function FreightOrderDetail({ id }: { id: string }) {
     }
   }, [confirm, order, query, retryLastMutation, runMutation])
 
+  const runClose = React.useCallback(async () => {
+    if (!order) return
+    const confirmed = await confirm({
+      title: t('freight_operations.orders.close.confirm', 'Close this order? This creates the sales invoice, vendor bills and payroll commissions.'),
+    })
+    if (!confirmed) return
+    const retry = String((order as unknown as Record<string, unknown>).close_status ?? 'open') === 'failed'
+    try {
+      const call = await runMutation<Awaited<ReturnType<typeof apiCallOrThrow>>>({
+        operation: () => apiCallOrThrow(`/api/freight_operations/orders/close${retry ? '/retry' : ''}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: order.id }),
+        }, { errorMessage: t('freight_operations.orders.close.error', 'Unable to close the order.') }),
+        mutationPayload: { operation: 'orders.close', id: order.id },
+        context: { formId: DETAIL_MUTATION_CONTEXT_ID, resourceKind: ENTITY_ID, resourceId: order.id, retryLastMutation },
+      })
+      const warnings = (call.result as { warnings?: string[] } | null)?.warnings ?? []
+      flash(
+        warnings.length > 0
+          ? t('freight_operations.orders.close.successWarnings', 'Order closed with {count} warning(s).', { count: warnings.length })
+          : t('freight_operations.orders.close.success', 'Order closed.'),
+        warnings.length > 0 ? 'warning' : 'success',
+      )
+      await query.refetch()
+    } catch (error) {
+      flash(error instanceof Error && error.message ? error.message : t('freight_operations.orders.close.error', 'Unable to close the order.'), 'error')
+      await query.refetch()
+    }
+  }, [confirm, order, query, retryLastMutation, runMutation, t])
+
   const copyTrackingLink = React.useCallback(async () => {
     if (!order) return
     setTrackingBusy(true)
@@ -231,6 +262,13 @@ export default function FreightOrderDetail({ id }: { id: string }) {
                   {t('freight_operations.orders.actions.confirm.label', 'Confirm')}
                 </Button>
               )}
+              {isPortImport && (status === 'completed' || status === 'invoiced') && (closeStatus === 'open' || closeStatus === 'failed') && (
+                <Button onClick={() => { void runClose() }}>
+                  {closeStatus === 'failed'
+                    ? t('freight_operations.orders.close.retry', 'Retry close')
+                    : t('freight_operations.orders.close.action', 'Close order')}
+                </Button>
+              )}
               {status === 'completed' && !isPortImport && (
                 <Button onClick={() => { void runAction('invoice', {}, {
                   confirmTitle: t('freight_operations.orders.actions.invoice.confirm', 'Issue a tax invoice for this order? This creates a sales invoice document.'),
@@ -251,6 +289,26 @@ export default function FreightOrderDetail({ id }: { id: string }) {
               )}
             </div>
           </div>
+
+          {isPortImport && closeStatus !== 'open' ? (
+            <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+              {closeStatus === 'closed'
+                ? t('freight_operations.orders.close.bannerClosed', 'This order is closed. Invoices, vendor bills and payroll commissions are final.')
+                : closeStatus === 'failed'
+                  ? t('freight_operations.orders.close.bannerFailed', 'The last close attempt failed. Fix the listed items and retry.')
+                  : t('freight_operations.orders.close.bannerInProgress', 'The close is in progress.')}
+              {closeStatus === 'failed' && rawOrder.close_error ? (
+                <p className="mt-1 text-destructive">{String(rawOrder.close_error)}</p>
+              ) : null}
+              {Array.isArray(rawOrder.close_warnings) && rawOrder.close_warnings.length > 0 ? (
+                <ul className="mt-1 list-disc ps-5 text-muted-foreground">
+                  {(rawOrder.close_warnings as string[]).map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <DetailSection title={t('freight_operations.orders.detail.route', 'Route and cargo')}>

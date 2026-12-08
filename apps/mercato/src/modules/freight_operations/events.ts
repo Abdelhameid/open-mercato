@@ -12,6 +12,7 @@ const events = [
   { id: 'freight_operations.order.completed', label: 'Freight Order Completed', entity: 'order', category: 'lifecycle' },
   { id: 'freight_operations.order.cancelled', label: 'Freight Order Cancelled', entity: 'order', category: 'lifecycle' },
   { id: 'freight_operations.order.invoiced', label: 'Freight Order Invoiced', entity: 'order', category: 'lifecycle' },
+  { id: 'freight_operations.order.closed', label: 'Port Freight Order Closed', entity: 'order', category: 'lifecycle' },
   { id: 'freight_operations.contract.created', label: 'Freight Contract Created', entity: 'contract', category: 'crud' },
   { id: 'freight_operations.contract.updated', label: 'Freight Contract Updated', entity: 'contract', category: 'crud' },
   { id: 'freight_operations.contract.deleted', label: 'Freight Contract Deleted', entity: 'contract', category: 'crud' },

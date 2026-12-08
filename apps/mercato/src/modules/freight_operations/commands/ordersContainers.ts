@@ -40,7 +40,7 @@ const replaceOrderContainersCommand: CommandHandler<
       if (order.status !== 'draft' && order.status !== 'confirmed') {
         return raiseFreightError(409, 'order_not_editable', 'Only draft or confirmed orders can be edited.')
       }
-      if (order.closeStatus !== 'open') {
+      if (order.closeStatus !== 'open' && order.closeStatus !== 'failed') {
         return raiseFreightError(409, 'order_closed', 'A closed order cannot be edited.')
       }
       await enforceCommandOptimisticLockWithGuards(ctx.container, {

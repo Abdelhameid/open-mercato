@@ -211,7 +211,7 @@ Upload → extract → review → apply, always human-in-the-loop.
 | 2 | Movements and multi-leg assignment; own-fleet vs subcontracted; order status roll-up; driver workspace; legacy command guards | Implemented 2026-12-08 |
 | 3 | Expenses/appointments, commission rules, accrual on movement completion, recompute/void/sync-payroll | Implemented 2026-12-08 |
 | 4 | Document extraction: upload/extract/review/apply, B/L and invoice schemas, audit links | Implemented 2026-12-08 |
-| 5 | Order close (sales invoice, AP drafts, HR incentives, conditional GL post), client statements, job summary, portal | Pending |
+| 5 | Order close (sales invoice, AP drafts, HR incentives, conditional GL post), client statements, job summary, portal | Implemented 2026-12-08 |
 
 Every phase ships unit tests plus Playwright `TC-FREIGHT-*` coverage; `TC-FREIGHT-001..021` stay
 green at each checkpoint.
@@ -266,3 +266,12 @@ build. `freight_operations` is app-local and excluded from `template:sync`
   flags), merges containers by number, and creates deduplicated expenses from invoice lines.
   `notConfigured`/`aiUnavailable` are audited and return HTTP 200. Adds the order documents panel
   with upload and review dialogs. Covered by unit normalizer tests and TC-FREIGHT-028.
+- 2026-12-08: Phase 5 implemented: `orders.close` (plus `/close/retry`) with a side-effect-free
+  preflight, a visible `failed` state that still allows fixing data, a multi-line sales invoice
+  (freight plus billable expenses), deterministic draft AP bills for carrier movements and
+  vendor expenses (adopted on retry, never updating posted bills), HR commission incentives for
+  own-fleet accruals (pending approval, period-stamped), and conditional AP posting that degrades
+  to `close_warnings`. Adds the per-order job summary, the client account statement with opening
+  balance and credit/debit-note lines, the customer portal statement (feature
+  `portal.freight.statements.view`), backend statement screen, and `financial` to the module
+  requires. Covered by TC-FREIGHT-029/030/031/032/033.

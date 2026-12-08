@@ -29,7 +29,7 @@ async function lockPortOrder(tx: EntityManager, scope: Scope, orderId: string): 
   if (order.orderType !== 'port_import') {
     return raiseFreightError(409, 'not_port_order', 'Commissions are only available for port-import orders.')
   }
-  if (order.closeStatus !== 'open') {
+  if (order.closeStatus !== 'open' && order.closeStatus !== 'failed') {
     return raiseFreightError(409, 'order_closed', 'A closed order cannot be recomputed.')
   }
   return order

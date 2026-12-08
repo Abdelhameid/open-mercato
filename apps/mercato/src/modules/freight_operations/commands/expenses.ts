@@ -54,7 +54,7 @@ async function lockOrder(tx: EntityManager, scope: Scope, orderId: string): Prom
   if (order.orderType !== 'port_import') {
     return raiseFreightError(409, 'not_port_order', 'Expenses are only available for port-import orders.')
   }
-  if (order.closeStatus !== 'open') {
+  if (order.closeStatus !== 'open' && order.closeStatus !== 'failed') {
     return raiseFreightError(409, 'order_closed', 'A closed order cannot be changed.')
   }
   if (order.status === 'cancelled' || order.status === 'invoiced') {

@@ -586,6 +586,70 @@ export async function getFreightOrderContainers(
   return payload?.items ?? []
 }
 
+export async function closeFreightOrderFixture(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+  retry = false,
+): Promise<{ ok: boolean; status: number; body: JsonMap | null }> {
+  const response = await apiRequest(
+    request,
+    'POST',
+    `/api/freight_operations/orders/close${retry ? '/retry' : ''}`,
+    { token, data: { id: orderId }, retryTransport: false },
+  )
+  const body = await readJsonSafe<JsonMap>(response)
+  return { ok: response.ok(), status: response.status(), body }
+}
+
+export async function getFreightApInvoices(
+  request: APIRequestContext,
+  token: string,
+  search: string,
+): Promise<Array<JsonMap>> {
+  const response = await apiRequest(
+    request,
+    'GET',
+    `/api/financial/ap/invoices?search=${encodeURIComponent(search)}&pageSize=100`,
+    { token },
+  )
+  const payload = await readJsonSafe<{ items?: JsonMap[] }>(response)
+  return payload?.items ?? []
+}
+
+export async function getFreightJobSummary(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+): Promise<JsonMap | null> {
+  const response = await apiRequest(
+    request,
+    'GET',
+    `/api/freight_operations/orders/job-summary?id=${encodeURIComponent(orderId)}`,
+    { token },
+  )
+  const payload = await readJsonSafe<{ item?: JsonMap | null }>(response)
+  return payload?.item ?? null
+}
+
+export async function getFreightClientStatement(
+  request: APIRequestContext,
+  token: string,
+  customerId: string,
+  range: { from?: string; to?: string } = {},
+): Promise<JsonMap | null> {
+  const params = new URLSearchParams({ customerId })
+  if (range.from) params.set('from', range.from)
+  if (range.to) params.set('to', range.to)
+  const response = await apiRequest(
+    request,
+    'GET',
+    `/api/freight_operations/statements/client?${params.toString()}`,
+    { token },
+  )
+  return readJsonSafe<JsonMap>(response)
+}
+
 export async function createFreightOrderFixture(
   request: APIRequestContext,
   token: string,

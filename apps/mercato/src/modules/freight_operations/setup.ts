@@ -109,8 +109,8 @@ export const setup: ModuleSetupConfig = {
     employee: ['freight.read'],
   },
   defaultCustomerRoleFeatures: {
-    buyer: ['portal.freight.view', 'portal.freight.respond', 'portal.freight.orders.create', 'portal.freight.rate'],
-    viewer: ['portal.freight.view'],
+    buyer: ['portal.freight.view', 'portal.freight.respond', 'portal.freight.orders.create', 'portal.freight.rate', 'portal.freight.statements.view'],
+    viewer: ['portal.freight.view', 'portal.freight.statements.view'],
   },
   async seedDefaults({ em, tenantId, organizationId }) {
     const scope = { em, tenantId, organizationId }

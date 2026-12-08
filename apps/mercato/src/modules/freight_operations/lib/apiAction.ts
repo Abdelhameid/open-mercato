@@ -72,7 +72,9 @@ export async function executeFreightAction<TResult>(
   try {
     const context = await resolveFreightActionContext(req)
     const raw = await readJsonSafe(req, {})
-    const scoped = withScopedPayload(isRecord(raw) ? raw : {}, context.ctx, context.translate)
+    const queryId = new URL(req.url).searchParams.get('id')
+    const payload = isRecord(raw) && raw.id === undefined && queryId ? { ...raw, id: queryId } : raw
+    const scoped = withScopedPayload(isRecord(payload) ? payload : {}, context.ctx, context.translate)
     const input = config.parse(scoped)
     const userId = context.ctx.auth?.sub
     if (!userId) throw new CrudHttpError(401, { error: context.translate('errors.unauthorized', 'Unauthorized') })

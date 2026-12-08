@@ -16,6 +16,7 @@ import {
   type DeliverMovementInput,
 } from '../data/validators'
 import { assertFreightAssignmentAvailable } from '../lib/assignment'
+import { accrueCommissionForMovement, voidActiveAccrualForMovement } from '../lib/commissionAccrual'
 import { raiseFreightError } from '../lib/errors'
 import { readFreightSettings, type FreightScope } from '../lib/freightSettings'
 import {
@@ -545,12 +546,10 @@ const assignMovementCommand: CommandHandler<AssignMovementInput, { movementId: s
   },
 }
 
-export function registerMovementCommands(): void {
-  registerCommand(createMovementCommand)
-  registerCommand(updateMovementCommand)
-  registerCommand(deleteMovementCommand)
-  registerCommand(assignMovementCommand)
-}
+registerCommand(createMovementCommand)
+registerCommand(updateMovementCommand)
+registerCommand(deleteMovementCommand)
+registerCommand(assignMovementCommand)
 
 type TransitionConfig = {
   commandId: string
@@ -591,13 +590,31 @@ function buildTransitionCommand(config: TransitionConfig): CommandHandler<Record
         movement.updatedAt = now
         tx.persist(movement)
         await tx.flush()
+        let accrual: Awaited<ReturnType<typeof accrueCommissionForMovement>> = null
+        if (config.to === 'completed') {
+          accrual = await accrueCommissionForMovement(tx, ctx, scope, order, movement)
+          await tx.flush()
+        }
         const rollup = await refreshOrderRollup(tx, scope, order)
         await tx.flush()
-        return { movement, rollup, order }
+        return { movement, rollup, order, accrual }
       })
       await emitMovementChange(ctx, result.movement, scope, 'updated')
       await emitMovementLifecycle(result.movement, scope, config.eventId)
       await emitOrderRollup(ctx, result.order, scope, result.rollup)
+      if (result.accrual) {
+        await emitFreightEvent('freight_operations.commission.accrued', {
+          id: result.accrual.id,
+          orderId: result.accrual.orderId,
+          movementId: result.accrual.movementId,
+          driverId: result.accrual.driverId ?? null,
+          amount: result.accrual.computedAmountNet,
+          status: result.accrual.status,
+          skipReason: result.accrual.skipReason ?? null,
+          tenantId: scope.tenantId,
+          organizationId: scope.organizationId,
+        })
+      }
       return { movementId: result.movement.id }
     },
     buildLog: ({ input, ctx }) => {
@@ -656,6 +673,7 @@ const reopenMovementCommand: CommandHandler<Record<string, unknown>, { movementI
       if (movement.status !== 'completed') {
         return raiseFreightError(409, 'movement_not_reopenable', 'Only completed movements can be reopened.')
       }
+      await voidActiveAccrualForMovement(tx, scope, movement.id, 'reopened', ctx.auth?.sub ?? null)
       movement.status = 'delivered'
       movement.actualEndAt = null
       movement.updatedAt = new Date()
@@ -730,16 +748,11 @@ const deliverMovementCommand: CommandHandler<DeliverMovementInput, { movementId:
   },
 }
 
-export function registerMovementTransitionCommands(): void {
-  registerCommand(dispatchMovementCommand)
-  registerCommand(startMovementCommand)
-  registerCommand(deliverMovementCommand)
-  registerCommand(completeMovementCommand)
-  registerCommand(cancelMovementCommand)
-  registerCommand(reopenMovementCommand)
-}
-
-registerMovementCommands()
-registerMovementTransitionCommands()
+registerCommand(dispatchMovementCommand)
+registerCommand(startMovementCommand)
+registerCommand(deliverMovementCommand)
+registerCommand(completeMovementCommand)
+registerCommand(cancelMovementCommand)
+registerCommand(reopenMovementCommand)
 
 export { isOrderCompletable }

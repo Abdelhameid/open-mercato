@@ -307,6 +307,158 @@ export async function getFreightMovements(
   return payload?.items ?? [];
 }
 
+export type FreightExpenseFixtureInput = {
+  kind?: string;
+  description?: string;
+  unitAmountNet?: string | number;
+  quantity?: string | number;
+  vatRate?: string | number | null;
+  movementId?: string | null;
+  serviceDate?: string;
+  isBillable?: boolean;
+  customerChargeNet?: string | number | null;
+  invoiceNumber?: string;
+  vendorNameSnapshot?: string;
+};
+
+export async function createFreightExpenseFixture(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+  input: FreightExpenseFixtureInput = {},
+): Promise<string> {
+  return createFreightEntity(request, token, '/api/freight_operations/orders/expenses', {
+    orderId,
+    kind: input.kind ?? 'parking',
+    description: input.description ?? 'QA expense',
+    unitAmountNet: input.unitAmountNet ?? '100',
+    ...(input.quantity !== undefined ? { quantity: input.quantity } : {}),
+    ...(input.vatRate !== undefined ? { vatRate: input.vatRate } : {}),
+    ...(input.movementId ? { movementId: input.movementId } : {}),
+    ...(input.serviceDate ? { serviceDate: input.serviceDate } : {}),
+    ...(input.isBillable !== undefined ? { isBillable: input.isBillable } : {}),
+    ...(input.customerChargeNet !== undefined ? { customerChargeNet: input.customerChargeNet } : {}),
+    ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
+    ...(input.vendorNameSnapshot ? { vendorNameSnapshot: input.vendorNameSnapshot } : {}),
+  }, ['expenseId', 'id']);
+}
+
+export async function getFreightExpenses(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+): Promise<Array<JsonMap>> {
+  const response = await apiRequest(
+    request,
+    'GET',
+    `/api/freight_operations/orders/expenses?orderId=${encodeURIComponent(orderId)}`,
+    { token },
+  );
+  const payload = await readJsonSafe<{ items?: JsonMap[] }>(response);
+  return payload?.items ?? [];
+}
+
+export async function runFreightExpenseAction(
+  request: APIRequestContext,
+  token: string,
+  expenseId: string,
+  action: 'receive' | 'void',
+): Promise<{ ok: boolean; status: number; body: JsonMap | null }> {
+  const response = await apiRequest(request, 'POST', `/api/freight_operations/orders/expenses/${action}`, {
+    token,
+    data: { id: expenseId },
+    retryTransport: false,
+  });
+  const body = await readJsonSafe<JsonMap>(response);
+  return { ok: response.ok(), status: response.status(), body };
+}
+
+export type FreightCommissionRuleFixtureInput = {
+  code?: string;
+  name?: string;
+  basis?: string;
+  rateAmount?: string | number;
+  minimumAmount?: string | number | null;
+  maximumAmount?: string | number | null;
+  currencyCode?: string;
+  legType?: string | null;
+  customerId?: string | null;
+  originText?: string | null;
+  destinationText?: string | null;
+  priority?: number;
+  isActive?: boolean;
+  includeBillableExpensesInRevenue?: boolean;
+};
+
+export async function createFreightCommissionRuleFixture(
+  request: APIRequestContext,
+  token: string,
+  input: FreightCommissionRuleFixtureInput = {},
+): Promise<string> {
+  return createFreightEntity(request, token, '/api/freight_operations/commission-rules', {
+    code: input.code ?? `QAC${Date.now().toString(36).toUpperCase()}${fixtureCounter}`,
+    name: input.name ?? 'QA commission rule',
+    basis: input.basis ?? 'per_movement',
+    rateAmount: input.rateAmount ?? '50',
+    currencyCode: input.currencyCode ?? 'SAR',
+    ...(input.minimumAmount !== undefined ? { minimumAmount: input.minimumAmount } : {}),
+    ...(input.maximumAmount !== undefined ? { maximumAmount: input.maximumAmount } : {}),
+    ...(input.legType !== undefined ? { legType: input.legType } : {}),
+    ...(input.customerId !== undefined ? { customerId: input.customerId } : {}),
+    ...(input.originText !== undefined ? { originText: input.originText } : {}),
+    ...(input.destinationText !== undefined ? { destinationText: input.destinationText } : {}),
+    ...(input.priority !== undefined ? { priority: input.priority } : {}),
+    ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+    ...(input.includeBillableExpensesInRevenue !== undefined
+      ? { includeBillableExpensesInRevenue: input.includeBillableExpensesInRevenue }
+      : {}),
+  }, ['id', 'ruleId']);
+}
+
+export async function getFreightCommissions(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+): Promise<Array<JsonMap>> {
+  const response = await apiRequest(
+    request,
+    'GET',
+    `/api/freight_operations/orders/commissions?orderId=${encodeURIComponent(orderId)}`,
+    { token },
+  );
+  const payload = await readJsonSafe<{ items?: JsonMap[] }>(response);
+  return payload?.items ?? [];
+}
+
+export async function recomputeFreightCommissions(
+  request: APIRequestContext,
+  token: string,
+  orderId: string,
+): Promise<{ ok: boolean; status: number; body: JsonMap | null }> {
+  const response = await apiRequest(request, 'POST', '/api/freight_operations/orders/commissions/recompute', {
+    token,
+    data: { orderId },
+    retryTransport: false,
+  });
+  const body = await readJsonSafe<JsonMap>(response);
+  return { ok: response.ok(), status: response.status(), body };
+}
+
+export async function voidFreightCommission(
+  request: APIRequestContext,
+  token: string,
+  accrualId: string,
+  reason?: string,
+): Promise<{ ok: boolean; status: number; body: JsonMap | null }> {
+  const response = await apiRequest(request, 'POST', '/api/freight_operations/orders/commissions/void', {
+    token,
+    data: { id: accrualId, ...(reason ? { reason } : {}) },
+    retryTransport: false,
+  });
+  const body = await readJsonSafe<JsonMap>(response);
+  return { ok: response.ok(), status: response.status(), body };
+}
+
 export async function createFreightOrderFixture(
   request: APIRequestContext,
   token: string,

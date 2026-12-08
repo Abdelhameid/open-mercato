@@ -3,11 +3,14 @@ import {
   FreightAdjustmentNote,
   FreightCarrier,
   FreightChecklistTemplate,
+  FreightCommissionAccrual,
+  FreightCommissionRule,
   FreightContainerType,
   FreightContract,
   FreightContractRoute,
   FreightDeliveryNote,
   FreightOrder,
+  FreightOrderExpense,
   FreightOrderMovement,
   FreightPort,
   FreightTrip,
@@ -46,6 +49,9 @@ export const FREIGHT_CONTAINER_TYPE_ENTITY_ID = 'freight_operations:freight_cont
 export const FREIGHT_CARRIER_ENTITY_ID = 'freight_operations:freight_carrier' as const
 export const FREIGHT_ORDER_CONTAINER_ENTITY_ID = 'freight_operations:freight_order_container' as const
 export const FREIGHT_ORDER_MOVEMENT_ENTITY_ID = 'freight_operations:freight_order_movement' as const
+export const FREIGHT_ORDER_EXPENSE_ENTITY_ID = 'freight_operations:freight_order_expense' as const
+export const FREIGHT_COMMISSION_RULE_ENTITY_ID = 'freight_operations:freight_commission_rule' as const
+export const FREIGHT_COMMISSION_ACCRUAL_ENTITY_ID = 'freight_operations:freight_commission_accrual' as const
 
 export const freightOrderEvents = makeEvents<FreightOrder>('order')
 export const freightOrderIndexer = makeIndexer<FreightOrder>(FREIGHT_ORDER_ENTITY_ID)
@@ -82,3 +88,12 @@ export const freightCarrierIndexer = makeIndexer<FreightCarrier>(FREIGHT_CARRIER
 
 export const freightMovementEvents = makeEvents<FreightOrderMovement>('movement')
 export const freightMovementIndexer = makeIndexer<FreightOrderMovement>(FREIGHT_ORDER_MOVEMENT_ENTITY_ID)
+
+export const freightExpenseEvents = makeEvents<FreightOrderExpense>('expense')
+export const freightExpenseIndexer = makeIndexer<FreightOrderExpense>(FREIGHT_ORDER_EXPENSE_ENTITY_ID)
+
+export const freightCommissionRuleEvents = makeEvents<FreightCommissionRule>('commission_rule')
+export const freightCommissionRuleIndexer = makeIndexer<FreightCommissionRule>(FREIGHT_COMMISSION_RULE_ENTITY_ID)
+
+export const freightCommissionAccrualEvents = makeEvents<FreightCommissionAccrual>('commission')
+export const freightCommissionAccrualIndexer = makeIndexer<FreightCommissionAccrual>(FREIGHT_COMMISSION_ACCRUAL_ENTITY_ID)

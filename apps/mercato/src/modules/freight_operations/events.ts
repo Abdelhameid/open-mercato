@@ -83,6 +83,19 @@ const events = [
   { id: 'freight_operations.movement.completed', label: 'Freight Movement Completed', entity: 'movement', category: 'lifecycle' },
   { id: 'freight_operations.movement.cancelled', label: 'Freight Movement Cancelled', entity: 'movement', category: 'lifecycle' },
   { id: 'freight_operations.movement.reopened', label: 'Freight Movement Reopened', entity: 'movement', category: 'lifecycle' },
+  { id: 'freight_operations.expense.created', label: 'Freight Expense Created', entity: 'expense', category: 'crud' },
+  { id: 'freight_operations.expense.updated', label: 'Freight Expense Updated', entity: 'expense', category: 'crud' },
+  { id: 'freight_operations.expense.deleted', label: 'Freight Expense Deleted', entity: 'expense', category: 'crud' },
+  { id: 'freight_operations.expense.received', label: 'Freight Expense Service Received', entity: 'expense', category: 'lifecycle' },
+  { id: 'freight_operations.expense.voided', label: 'Freight Expense Voided', entity: 'expense', category: 'lifecycle' },
+  { id: 'freight_operations.commission_rule.created', label: 'Freight Commission Rule Created', entity: 'commission_rule', category: 'crud' },
+  { id: 'freight_operations.commission_rule.updated', label: 'Freight Commission Rule Updated', entity: 'commission_rule', category: 'crud' },
+  { id: 'freight_operations.commission_rule.deleted', label: 'Freight Commission Rule Deleted', entity: 'commission_rule', category: 'crud' },
+  { id: 'freight_operations.commission.accrued', label: 'Driver Commission Accrued', entity: 'commission', category: 'lifecycle' },
+  { id: 'freight_operations.commission.recomputed', label: 'Driver Commissions Recomputed', entity: 'commission', category: 'lifecycle' },
+  { id: 'freight_operations.commission.voided', label: 'Driver Commission Voided', entity: 'commission', category: 'lifecycle' },
+  { id: 'freight_operations.commission.included_in_payroll', label: 'Driver Commission Included in Payroll', entity: 'commission', category: 'lifecycle' },
+  { id: 'freight_operations.commission.paid', label: 'Driver Commission Paid', entity: 'commission', category: 'lifecycle' },
 ] as const
 
 export const eventsConfig = createModuleEvents({

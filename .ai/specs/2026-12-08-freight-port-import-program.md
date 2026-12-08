@@ -209,7 +209,7 @@ Upload → extract → review → apply, always human-in-the-loop.
 |---|---|---|
 | 1 | Port order foundation: B/L columns, ports/container types/carriers, order containers with tare/billable weight, master-data screens and seeds | Implemented 2026-12-08 |
 | 2 | Movements and multi-leg assignment; own-fleet vs subcontracted; order status roll-up; driver workspace; legacy command guards | Implemented 2026-12-08 |
-| 3 | Expenses/appointments, commission rules, accrual on movement completion, recompute/void/sync-payroll | Pending |
+| 3 | Expenses/appointments, commission rules, accrual on movement completion, recompute/void/sync-payroll | Implemented 2026-12-08 |
 | 4 | Document extraction: upload/extract/review/apply, B/L and invoice schemas, audit links | Pending |
 | 5 | Order close (sales invoice, AP drafts, HR incentives, conditional GL post), client statements, job summary, portal | Pending |
 
@@ -249,3 +249,12 @@ build. `freight_operations` is app-local and excluded from `template:sync`
   assignment, per-leg dispatch/deliver/complete/cancel/reopen, order status roll-up, driver
   workspace movement list and actions, and guards that keep port orders out of the legacy
   order-level execution/invoice commands. Covered by TC-FREIGHT-024/025.
+- 2026-12-08: Phase 3 implemented: `freight_order_expenses` (appointment/slot, parking/waiting,
+  yard/handling, carrier, toll, other; derived VAT and billable customer charge; receive/void/
+  delete lifecycle), `freight_commission_rules` with deterministic specificity/priority matching
+  and preview, and `freight_commission_accruals` created inside `movements.complete` with a rule
+  snapshot, HR-employee resolution and skipped audit rows (`subcontracted`, `no_hr_employee`,
+  `no_rule`, `excluded`, `no_driver`). Recompute voids and re-accrues pre-close; void and
+  sync-payroll actions are exposed. Adds the commission-rules reference screen and the order
+  expenses/commissions panels. Covered by unit tests (`commissionMath`, `commissionRules`) and
+  TC-FREIGHT-026/027.

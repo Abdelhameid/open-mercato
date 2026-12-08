@@ -6,14 +6,17 @@ import {
   BILLING_CYCLES,
   CARGO_UNITS,
   CHARGE_KINDS,
+  COMMISSION_BASES,
   CONTAINER_SOURCES,
   DRIVER_INCENTIVE_TYPES,
+  EXPENSE_KINDS,
   MOVEMENT_STATUSES,
   ORDER_LEG_TYPES,
   ORDER_TYPES,
   PAYMENT_METHODS,
   PORT_TYPES,
   RATE_BASES,
+  SERVICE_PROVIDER_TYPES,
   TRIP_SOURCES,
   TRUCK_TYPES,
 } from './entities'
@@ -313,6 +316,90 @@ export const deliverMovementSchema = z.object({
 export type DeliverMovementInput = z.infer<typeof deliverMovementSchema>
 
 export const MOVEMENT_STATUS_QUERY_VALUES = MOVEMENT_STATUSES
+
+const expenseBaseSchema = z.object({
+  movementId: z.string().uuid().optional().nullable(),
+  kind: z.enum(EXPENSE_KINDS),
+  serviceProviderType: z.enum(SERVICE_PROVIDER_TYPES).optional(),
+  carrierId: z.string().uuid().optional().nullable(),
+  vendorId: z.string().uuid().optional().nullable(),
+  vendorNameSnapshot: z.string().trim().max(500).optional().nullable(),
+  reference: z.string().trim().max(200).optional().nullable(),
+  slotNumber: z.string().trim().max(100).optional().nullable(),
+  bookingReference: z.string().trim().max(100).optional().nullable(),
+  reservedFrom: z.string().datetime().or(z.date()).optional().nullable(),
+  reservedTo: z.string().datetime().or(z.date()).optional().nullable(),
+  description: z.string().trim().min(1).max(1000),
+  serviceDate: dateOnlySchema.optional().nullable(),
+  quantity: nonNegativeAmount.optional(),
+  unitAmountNet: nonNegativeAmount,
+  vatRate: vatRateSchema.optional().nullable(),
+  currencyCode: z.string().trim().length(3).optional(),
+  isBillable: z.boolean().optional(),
+  customerChargeNet: nonNegativeAmount.optional().nullable(),
+  invoiceNumber: z.string().trim().max(100).optional().nullable(),
+  invoiceDate: dateOnlySchema.optional().nullable(),
+  invoiceAttachmentId: z.string().uuid().optional().nullable(),
+  position: z.coerce.number().int().min(0).optional(),
+  notes: z.string().trim().max(2000).optional().nullable(),
+})
+
+export const createExpenseSchema = expenseBaseSchema.extend({
+  orderId: z.string().uuid(),
+})
+
+export const updateExpenseSchema = expenseBaseSchema.partial().extend({
+  id: z.string().uuid(),
+})
+
+export const expenseActionSchema = z.object({ id: z.string().uuid() })
+
+export type CreateExpenseInput = z.infer<typeof createExpenseSchema>
+export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>
+
+export const createCommissionRuleSchema = z.object({
+  code: z.string().trim().min(1).max(40),
+  name: z.string().trim().min(1).max(200),
+  isActive: z.boolean().optional(),
+  priority: z.coerce.number().int().min(0).optional(),
+  effectiveFrom: dateOnlySchema.optional().nullable(),
+  effectiveTo: dateOnlySchema.optional().nullable(),
+  customerId: z.string().uuid().optional().nullable(),
+  legType: z.enum(ORDER_LEG_TYPES).optional().nullable(),
+  portOfLoadingId: z.string().uuid().optional().nullable(),
+  portOfDischargeId: z.string().uuid().optional().nullable(),
+  originText: z.string().trim().max(500).optional().nullable(),
+  destinationText: z.string().trim().max(500).optional().nullable(),
+  vehicleTypeId: z.string().uuid().optional().nullable(),
+  equipmentType: z.string().trim().max(200).optional().nullable(),
+  basis: z.enum(COMMISSION_BASES),
+  rateAmount: nonNegativeAmount,
+  minimumAmount: nonNegativeAmount.optional().nullable(),
+  maximumAmount: nonNegativeAmount.optional().nullable(),
+  currencyCode: z.string().trim().length(3).optional(),
+  includeBillableExpensesInRevenue: z.boolean().optional(),
+})
+
+export const updateCommissionRuleSchema = createCommissionRuleSchema.partial().extend({
+  id: z.string().uuid(),
+})
+
+export const commissionRulePreviewSchema = z.object({
+  id: z.string().uuid(),
+  orderId: z.string().uuid(),
+  movementId: z.string().uuid().optional().nullable(),
+})
+
+export const commissionAccrualActionSchema = z.object({ id: z.string().uuid() })
+export const commissionRecomputeSchema = z.object({ orderId: z.string().uuid() })
+export const commissionVoidSchema = z.object({
+  id: z.string().uuid(),
+  reason: z.string().trim().max(2000).optional().nullable(),
+})
+export const commissionSyncPayrollSchema = z.object({ orderId: z.string().uuid() })
+
+export type CreateCommissionRuleInput = z.infer<typeof createCommissionRuleSchema>
+export type UpdateCommissionRuleInput = z.infer<typeof updateCommissionRuleSchema>
 
 export const checklistTemplateItemSchema = z.object({
   key: z.string().trim().min(1).max(100),

@@ -19,6 +19,8 @@ export const features = [
   { id: 'freight.container_types.manage', title: 'Manage container type master data', module: 'freight_operations', dependsOn: ['freight.read'] },
   { id: 'freight.carriers.manage', title: 'Manage third-party carrier master data', module: 'freight_operations', dependsOn: ['freight.read'] },
   { id: 'freight.movements.manage', title: 'Plan, assign and execute port-import movements', module: 'freight_operations', dependsOn: ['freight.orders.manage'] },
+  { id: 'freight.expenses.manage', title: 'Record and bill port-import expenses and appointments', module: 'freight_operations', dependsOn: ['freight.orders.manage'] },
+  { id: 'freight.commissions.manage', title: 'Configure driver commissions and adjust accruals', module: 'freight_operations', dependsOn: ['freight.movements.manage'] },
   { id: 'freight.driver_app', title: 'Use the driver workspace', module: 'freight_operations' },
   { id: 'freight.settings.manage', title: 'Manage freight settings', module: 'freight_operations', dependsOn: ['freight.read'] },
   { id: 'freight.admin', title: 'Administer freight operations', module: 'freight_operations', dependsOn: ['freight.settings.manage'] },

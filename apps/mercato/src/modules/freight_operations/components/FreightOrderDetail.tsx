@@ -29,6 +29,8 @@ import { DeliveryNotesSection } from './DeliveryNotesSection'
 import { ChecklistRunsSection } from './ChecklistRunsSection'
 import { OrderContainersSection } from './OrderContainersSection'
 import { OrderMovementsSection } from './OrderMovementsSection'
+import { OrderExpensesSection } from './OrderExpensesSection'
+import { OrderCommissionsSection } from './OrderCommissionsSection'
 import { buildAttachmentFileUrl } from '@open-mercato/core/modules/attachments/lib/imageUrls'
 import type { FreightOrderRow, FreightOrderStatus } from './FreightOrdersTable'
 
@@ -462,6 +464,17 @@ export default function FreightOrderDetail({ id }: { id: string }) {
                 onChanged={() => { void query.refetch() }}
               />
               <OrderMovementsSection
+                orderId={order.id}
+                canEdit={canEditMovements}
+                onChanged={() => { void query.refetch() }}
+              />
+              <OrderExpensesSection
+                orderId={order.id}
+                currencyCode={order.currency_code}
+                canEdit={canEditMovements}
+                onChanged={() => { void query.refetch() }}
+              />
+              <OrderCommissionsSection
                 orderId={order.id}
                 canEdit={canEditMovements}
                 onChanged={() => { void query.refetch() }}

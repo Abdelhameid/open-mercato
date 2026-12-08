@@ -34,6 +34,24 @@ export type MovementStatus = (typeof MOVEMENT_STATUSES)[number]
 export const ASSIGNMENT_MODES = ['own_fleet', 'subcontracted'] as const
 export type AssignmentMode = (typeof ASSIGNMENT_MODES)[number]
 
+export const EXPENSE_KINDS = ['carrier_freight', 'appointment_slot', 'parking', 'waiting_area', 'yard_storage', 'handling', 'toll', 'other'] as const
+export type ExpenseKind = (typeof EXPENSE_KINDS)[number]
+
+export const EXPENSE_STATUSES = ['planned', 'received', 'billed', 'void'] as const
+export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number]
+
+export const SERVICE_PROVIDER_TYPES = ['carrier', 'yard', 'parking', 'port', 'other'] as const
+export type ServiceProviderType = (typeof SERVICE_PROVIDER_TYPES)[number]
+
+export const COMMISSION_BASES = ['per_movement', 'per_km', 'per_ton', 'percentage_of_revenue', 'fixed_per_order'] as const
+export type CommissionBasis = (typeof COMMISSION_BASES)[number]
+
+export const COMMISSION_STATUSES = ['accrued', 'included', 'paid', 'voided', 'skipped'] as const
+export type CommissionStatus = (typeof COMMISSION_STATUSES)[number]
+
+export const HR_SYNC_STATUSES = ['pending', 'created', 'failed', 'skipped'] as const
+export type HrSyncStatus = (typeof HR_SYNC_STATUSES)[number]
+
 export const CONTRACT_STATUSES = ['draft', 'active', 'suspended', 'terminated'] as const
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number]
 
@@ -2099,6 +2117,326 @@ export class FreightOrderMovement {
   deletedAt?: Date | null
 }
 
+@Entity({ tableName: 'freight_order_expenses' })
+@Index({ name: 'freight_order_expenses_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_order_expenses_order_idx', properties: ['organizationId', 'orderId', 'kind', 'serviceDate'] })
+@Index({ name: 'freight_order_expenses_vendor_idx', properties: ['organizationId', 'vendorId', 'status'] })
+@Index({ name: 'freight_order_expenses_movement_idx', properties: ['organizationId', 'movementId'] })
+@Index({ name: 'freight_order_expenses_ap_idx', properties: ['organizationId', 'apVendorInvoiceId'] })
+export class FreightOrderExpense {
+  [OptionalProps]?: 'status' | 'serviceProviderType' | 'quantity' | 'netAmount' | 'vatRate' | 'vatAmount' | 'grossAmount' | 'currencyCode' | 'isBillable' | 'position' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ name: 'order_id', type: 'uuid' })
+  orderId!: string
+
+  @Property({ name: 'movement_id', type: 'uuid', nullable: true })
+  movementId?: string | null
+
+  @Enum({ items: [...EXPENSE_KINDS], type: 'text', name: 'kind' })
+  kind!: ExpenseKind
+
+  @Enum({ items: [...EXPENSE_STATUSES], type: 'text', name: 'status', default: 'planned' })
+  status: ExpenseStatus = 'planned'
+
+  @Enum({ items: [...SERVICE_PROVIDER_TYPES], type: 'text', name: 'service_provider_type', default: 'other' })
+  serviceProviderType: ServiceProviderType = 'other'
+
+  @Property({ name: 'carrier_id', type: 'uuid', nullable: true })
+  carrierId?: string | null
+
+  @Property({ name: 'vendor_id', type: 'uuid', nullable: true })
+  vendorId?: string | null
+
+  @Property({ name: 'vendor_name_snapshot', type: 'text', nullable: true })
+  vendorNameSnapshot?: string | null
+
+  @Property({ type: 'text', nullable: true })
+  reference?: string | null
+
+  @Property({ name: 'slot_number', type: 'text', nullable: true })
+  slotNumber?: string | null
+
+  @Property({ name: 'booking_reference', type: 'text', nullable: true })
+  bookingReference?: string | null
+
+  @Property({ name: 'reserved_from', type: Date, nullable: true })
+  reservedFrom?: Date | null
+
+  @Property({ name: 'reserved_to', type: Date, nullable: true })
+  reservedTo?: Date | null
+
+  @Property({ type: 'text' })
+  description!: string
+
+  @Property({ name: 'service_date', type: 'date', nullable: true })
+  serviceDate?: Date | null
+
+  @Property({ type: 'numeric', precision: 18, scale: 3, default: '1' })
+  quantity: string = '1'
+
+  @Property({ name: 'unit_amount_net', type: 'numeric', precision: 18, scale: 4, default: '0' })
+  unitAmountNet: string = '0'
+
+  @Property({ name: 'net_amount', type: 'numeric', precision: 18, scale: 4, default: '0' })
+  netAmount: string = '0'
+
+  @Property({ name: 'vat_rate', type: 'numeric', precision: 5, scale: 2, default: '0' })
+  vatRate: string = '0'
+
+  @Property({ name: 'vat_amount', type: 'numeric', precision: 18, scale: 4, default: '0' })
+  vatAmount: string = '0'
+
+  @Property({ name: 'gross_amount', type: 'numeric', precision: 18, scale: 4, default: '0' })
+  grossAmount: string = '0'
+
+  @Property({ name: 'currency_code', type: 'text', default: 'SAR' })
+  currencyCode: string = 'SAR'
+
+  @Property({ name: 'is_billable', type: 'boolean', default: false })
+  isBillable: boolean = false
+
+  @Property({ name: 'customer_charge_net', type: 'numeric', precision: 18, scale: 4, nullable: true })
+  customerChargeNet?: string | null
+
+  @Property({ name: 'invoice_number', type: 'text', nullable: true })
+  invoiceNumber?: string | null
+
+  @Property({ name: 'invoice_date', type: 'date', nullable: true })
+  invoiceDate?: Date | null
+
+  @Property({ name: 'invoice_attachment_id', type: 'uuid', nullable: true })
+  invoiceAttachmentId?: string | null
+
+  @Property({ name: 'extraction_id', type: 'uuid', nullable: true })
+  extractionId?: string | null
+
+  @Property({ name: 'ap_vendor_invoice_id', type: 'uuid', nullable: true })
+  apVendorInvoiceId?: string | null
+
+  @Property({ type: 'integer', default: 0 })
+  position: number = 0
+
+  @Property({ type: 'text', nullable: true })
+  notes?: string | null
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
+@Entity({ tableName: 'freight_commission_rules' })
+@Index({ name: 'freight_commission_rules_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_commission_rules_active_idx', properties: ['organizationId', 'isActive', 'priority'] })
+@Index({ name: 'freight_commission_rules_customer_idx', properties: ['organizationId', 'customerId'] })
+@Index({ name: 'freight_commission_rules_ports_idx', properties: ['organizationId', 'portOfLoadingId', 'portOfDischargeId'] })
+@Index({
+  name: 'freight_commission_rules_code_unique_idx',
+  expression:
+    'create unique index "freight_commission_rules_code_unique_idx" on "freight_commission_rules" ("organization_id", "tenant_id", "code") where deleted_at is null',
+})
+export class FreightCommissionRule {
+  [OptionalProps]?: 'isActive' | 'priority' | 'rateAmount' | 'currencyCode' | 'includeBillableExpensesInRevenue' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ type: 'text' })
+  code!: string
+
+  @Property({ type: 'text' })
+  name!: string
+
+  @Property({ name: 'is_active', type: 'boolean', default: true })
+  isActive: boolean = true
+
+  @Property({ type: 'integer', default: 100 })
+  priority: number = 100
+
+  @Property({ name: 'effective_from', type: 'date', nullable: true })
+  effectiveFrom?: Date | null
+
+  @Property({ name: 'effective_to', type: 'date', nullable: true })
+  effectiveTo?: Date | null
+
+  @Property({ name: 'customer_id', type: 'uuid', nullable: true })
+  customerId?: string | null
+
+  @Enum({ items: [...ORDER_LEG_TYPES], type: 'text', name: 'leg_type', nullable: true })
+  legType?: OrderLegType | null
+
+  @Property({ name: 'port_of_loading_id', type: 'uuid', nullable: true })
+  portOfLoadingId?: string | null
+
+  @Property({ name: 'port_of_discharge_id', type: 'uuid', nullable: true })
+  portOfDischargeId?: string | null
+
+  @Property({ name: 'origin_text', type: 'text', nullable: true })
+  originText?: string | null
+
+  @Property({ name: 'destination_text', type: 'text', nullable: true })
+  destinationText?: string | null
+
+  @Property({ name: 'vehicle_type_id', type: 'uuid', nullable: true })
+  vehicleTypeId?: string | null
+
+  @Property({ name: 'equipment_type', type: 'text', nullable: true })
+  equipmentType?: string | null
+
+  @Enum({ items: [...COMMISSION_BASES], type: 'text', name: 'basis' })
+  basis!: CommissionBasis
+
+  @Property({ name: 'rate_amount', type: 'numeric', precision: 18, scale: 4, default: '0' })
+  rateAmount: string = '0'
+
+  @Property({ name: 'minimum_amount', type: 'numeric', precision: 18, scale: 4, nullable: true })
+  minimumAmount?: string | null
+
+  @Property({ name: 'maximum_amount', type: 'numeric', precision: 18, scale: 4, nullable: true })
+  maximumAmount?: string | null
+
+  @Property({ name: 'currency_code', type: 'text', default: 'SAR' })
+  currencyCode: string = 'SAR'
+
+  @Property({ name: 'include_billable_expenses_in_revenue', type: 'boolean', default: false })
+  includeBillableExpensesInRevenue: boolean = false
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
+@Entity({ tableName: 'freight_commission_accruals' })
+@Index({ name: 'freight_commission_accruals_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_commission_accruals_order_idx', properties: ['organizationId', 'orderId', 'status'] })
+@Index({ name: 'freight_commission_accruals_driver_idx', properties: ['organizationId', 'driverId', 'status'] })
+@Index({ name: 'freight_commission_accruals_hr_idx', properties: ['organizationId', 'hrIncentiveId'] })
+@Index({
+  name: 'freight_commission_accruals_movement_unique_idx',
+  expression:
+    'create unique index "freight_commission_accruals_movement_unique_idx" on "freight_commission_accruals" ("organization_id", "tenant_id", "movement_id") where voided_at is null and deleted_at is null',
+})
+export class FreightCommissionAccrual {
+  [OptionalProps]?: 'status' | 'basisQuantity' | 'rateAmount' | 'computedAmountNet' | 'currencyCode' | 'hrSyncStatus' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ name: 'order_id', type: 'uuid' })
+  orderId!: string
+
+  @Property({ name: 'movement_id', type: 'uuid' })
+  movementId!: string
+
+  @Property({ name: 'rule_id', type: 'uuid', nullable: true })
+  ruleId?: string | null
+
+  @Property({ name: 'rule_snapshot', type: 'jsonb', nullable: true })
+  ruleSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'driver_id', type: 'uuid', nullable: true })
+  driverId?: string | null
+
+  @Property({ name: 'employee_id', type: 'uuid', nullable: true })
+  employeeId?: string | null
+
+  @Property({ name: 'driver_snapshot', type: 'jsonb', nullable: true })
+  driverSnapshot?: Record<string, unknown> | null
+
+  @Enum({ items: [...COMMISSION_BASES], type: 'text', name: 'basis' })
+  basis!: CommissionBasis
+
+  @Property({ name: 'basis_quantity', type: 'numeric', precision: 18, scale: 4, default: '0' })
+  basisQuantity: string = '0'
+
+  @Property({ name: 'rate_amount', type: 'numeric', precision: 18, scale: 4, default: '0' })
+  rateAmount: string = '0'
+
+  @Property({ name: 'computed_amount_net', type: 'numeric', precision: 18, scale: 4, default: '0' })
+  computedAmountNet: string = '0'
+
+  @Property({ name: 'currency_code', type: 'text', default: 'SAR' })
+  currencyCode: string = 'SAR'
+
+  @Enum({ items: [...COMMISSION_STATUSES], type: 'text', name: 'status', default: 'accrued' })
+  status: CommissionStatus = 'accrued'
+
+  @Property({ name: 'skip_reason', type: 'text', nullable: true })
+  skipReason?: string | null
+
+  @Property({ name: 'hr_incentive_id', type: 'uuid', nullable: true })
+  hrIncentiveId?: string | null
+
+  @Enum({ items: [...HR_SYNC_STATUSES], type: 'text', name: 'hr_sync_status', default: 'pending' })
+  hrSyncStatus: HrSyncStatus = 'pending'
+
+  @Property({ name: 'hr_synced_at', type: Date, nullable: true })
+  hrSyncedAt?: Date | null
+
+  @Property({ name: 'payroll_run_id', type: 'uuid', nullable: true })
+  payrollRunId?: string | null
+
+  @Property({ name: 'voided_at', type: Date, nullable: true })
+  voidedAt?: Date | null
+
+  @Property({ name: 'voided_by', type: 'uuid', nullable: true })
+  voidedBy?: string | null
+
+  @Property({ name: 'void_reason', type: 'text', nullable: true })
+  voidReason?: string | null
+
+  @Property({ name: 'reversal_of_id', type: 'uuid', nullable: true })
+  reversalOfId?: string | null
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
 export const FREIGHT_ENTITIES = [
   FreightOrder,
   FreightContract,
@@ -2121,4 +2459,7 @@ export const FREIGHT_ENTITIES = [
   FreightCarrier,
   FreightOrderContainer,
   FreightOrderMovement,
+  FreightOrderExpense,
+  FreightCommissionRule,
+  FreightCommissionAccrual,
 ] as const

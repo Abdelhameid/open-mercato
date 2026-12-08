@@ -185,3 +185,8 @@ freight-trip mirroring onto the fleet board.
   `TC-FREIGHT-008` (import + projections) and `TC-FREIGHT-009` (staff list filters).
 - 2026-12-08: Port-import expansion specified in `2026-12-08-freight-port-import-program.md`;
   Phase 1 (B/L header, ports, container types, carriers, order containers) implemented.
+- 2026-12-08 (later): Port-import phases 2-5 implemented — multi-leg movements and carrier
+  subcontracting, expenses/appointments and route-based driver commissions, AI/manual document
+  extraction, and the close workflow with sales invoice, draft AP bills, HR commission incentives,
+  client statements and per-order job summaries. Land-flow behavior and `orders.invoice` are
+  unchanged; covered by TC-FREIGHT-022..033.

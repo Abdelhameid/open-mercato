@@ -42,4 +42,23 @@ describe('readRateLimitConfig', () => {
     process.env.OM_INTEGRATION_TEST = 'false'
     expect(readRateLimitConfig().enabled).toBe(true)
   })
+
+  it('refuses a redis strategy without REDIS_URL in production', () => {
+    const originalNodeEnv = process.env.NODE_ENV
+    const originalStrategy = process.env.RATE_LIMIT_STRATEGY
+    const originalRedisUrl = process.env.REDIS_URL
+    try {
+      process.env.NODE_ENV = 'production'
+      process.env.RATE_LIMIT_STRATEGY = 'redis'
+      delete process.env.REDIS_URL
+      expect(() => readRateLimitConfig()).toThrow('requires REDIS_URL in production')
+    } finally {
+      if (originalNodeEnv === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = originalNodeEnv
+      if (originalStrategy === undefined) delete process.env.RATE_LIMIT_STRATEGY
+      else process.env.RATE_LIMIT_STRATEGY = originalStrategy
+      if (originalRedisUrl === undefined) delete process.env.REDIS_URL
+      else process.env.REDIS_URL = originalRedisUrl
+    }
+  })
 })

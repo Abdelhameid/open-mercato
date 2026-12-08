@@ -1,6 +1,7 @@
 import {
   assertSingleInstanceStrategies,
   evaluateSingleInstanceGuard,
+  readInfraStrategySnapshot,
   SingleInstanceStrategyError,
   type InfraStrategySnapshot,
 } from '../single-instance-strategy-guard'
@@ -16,6 +17,13 @@ const multiInstanceSafeSnapshot: InfraStrategySnapshot = {
   queueStrategy: 'async',
   rateLimitStrategy: 'redis',
 }
+
+describe('readInfraStrategySnapshot', () => {
+  it('reads the queue strategy from the supplied env, not process.env', () => {
+    expect(readInfraStrategySnapshot({ QUEUE_STRATEGY: 'async' }).queueStrategy).toBe('async')
+    expect(readInfraStrategySnapshot({}).queueStrategy).toBe('local')
+  })
+})
 
 describe('evaluateSingleInstanceGuard', () => {
   it('is a no-op outside production even with single-instance strategies', () => {

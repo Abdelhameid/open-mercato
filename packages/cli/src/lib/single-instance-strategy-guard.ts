@@ -81,7 +81,7 @@ export class SingleInstanceStrategyError extends Error {
 export function readInfraStrategySnapshot(env: NodeJS.ProcessEnv = process.env): InfraStrategySnapshot {
   return {
     cacheStrategy: env.CACHE_STRATEGY?.trim() || 'memory',
-    queueStrategy: resolveQueueStrategy(),
+    queueStrategy: resolveQueueStrategy(env),
     rateLimitStrategy: env.RATE_LIMIT_STRATEGY?.trim() || 'memory',
   }
 }

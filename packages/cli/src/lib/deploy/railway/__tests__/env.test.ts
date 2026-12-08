@@ -44,6 +44,7 @@ SINGLE='x'
       DATABASE_URL: '${{Postgres.DATABASE_URL}}',
       REDIS_URL: '${{Redis.REDIS_URL}}',
       CACHE_STRATEGY: 'redis',
+      RATE_LIMIT_STRATEGY: 'redis',
       QUEUE_STRATEGY: 'async',
       AUTO_SPAWN_WORKERS: 'false',
       PORT: '3000',

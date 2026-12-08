@@ -57,9 +57,11 @@ export function createQueue<T = unknown>(
 
 /**
  * Resolve the queue strategy from `QUEUE_STRATEGY`. Defaults to `'local'`.
+ * Pass an explicit env object when the caller is evaluating configuration for
+ * a process other than the current one (or in a test).
  */
-export function resolveQueueStrategy(): QueueStrategyType {
-  return process.env.QUEUE_STRATEGY === 'async' ? 'async' : 'local'
+export function resolveQueueStrategy(env: NodeJS.ProcessEnv = process.env): QueueStrategyType {
+  return env.QUEUE_STRATEGY === 'async' ? 'async' : 'local'
 }
 
 /**

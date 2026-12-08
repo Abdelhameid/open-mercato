@@ -60,6 +60,7 @@ export function computeRailwayVariables(input: {
     DATABASE_URL: '${{Postgres.DATABASE_URL}}',
     REDIS_URL: '${{Redis.REDIS_URL}}',
     CACHE_STRATEGY: 'redis',
+    RATE_LIMIT_STRATEGY: 'redis',
     NODE_ENV: 'production',
     NEXT_TELEMETRY_DISABLED: '1',
     PORT: '3000',

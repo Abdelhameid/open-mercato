@@ -250,6 +250,7 @@ Values are merged from Railway service references, generated secrets, static pro
 | `JWT_SECRET` | Generated backward-compatible auth secret. |
 | `TENANT_DATA_ENCRYPTION_FALLBACK_KEY` | Generated fallback key for tenant data encryption. |
 | `QUEUE_STRATEGY` | Set to `async`. |
+| `RATE_LIMIT_STRATEGY` | Set to `redis` (requires `REDIS_URL`; production refuses to degrade to per-process memory limits). |
 | `NEXT_PUBLIC_QUEUE_STRATEGY` | Set to `async`. |
 | `AUTO_SPAWN_WORKERS` / `OM_AUTO_SPAWN_WORKERS` | Disabled in the app when a dedicated worker is provisioned; the worker service also disables nested worker spawning. |
 | `PORT` | Injected by Railway and respected by the app start command. |

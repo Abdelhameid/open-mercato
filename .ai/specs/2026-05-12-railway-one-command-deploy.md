@@ -350,6 +350,7 @@ The CLI computes and injects the following env-var set into each Railway service
 | `JWT_SECRET` | auto-gen | 64-byte hex | Backward-compatible auth fallback used by existing modules. |
 | `TENANT_DATA_ENCRYPTION_FALLBACK_KEY` | auto-gen | 32-byte base64url or hex-safe equivalent | Required fallback for tenant encryption when tenant-specific keys are absent. |
 | `QUEUE_STRATEGY` | static | `async` | Production Railway deploys use Redis/BullMQ, not local file queues. |
+| `RATE_LIMIT_STRATEGY` | static | `redis` | Requires `REDIS_URL`. Production now refuses to silently degrade to per-process memory limits. |
 | `NEXT_PUBLIC_QUEUE_STRATEGY` | static | `async` | Mirrors queue strategy for UI surfaces that display async-only queue capabilities. |
 | `AUTO_SPAWN_WORKERS` / `OM_AUTO_SPAWN_WORKERS` | static | App: `false` when `--worker`, `true` when `--no-worker`; Worker: `false` | Avoid running duplicate queue workers inside the app service when a dedicated worker exists. |
 | `PORT` | Railway-injected | (auto) | Railway sets this; the app's start script must respect it. |

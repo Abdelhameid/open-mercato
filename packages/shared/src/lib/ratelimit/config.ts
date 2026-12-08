@@ -11,6 +11,14 @@ export function readRateLimitConfig(): RateLimitGlobalConfig {
     throw new Error(`Invalid RATE_LIMIT_STRATEGY "${strategy}". Must be one of: ${VALID_STRATEGIES.join(', ')}`)
   }
 
+  // A redis strategy without a URL silently degrades to a per-process memory
+  // limiter in RateLimiterService. That is correct for dev, but in production
+  // it defeats the whole point of the strategy and lets the single-instance
+  // guard pass while rate limits remain replica-local.
+  if (strategy === 'redis' && !process.env.REDIS_URL && (process.env.NODE_ENV ?? '').trim() === 'production') {
+    throw new Error('[ratelimit] RATE_LIMIT_STRATEGY=redis requires REDIS_URL in production')
+  }
+
   const trustProxyDepth = parseTrustProxyDepth(process.env.RATE_LIMIT_TRUST_PROXY_DEPTH)
 
   // Integration test runs disable rate limiting globally so suites do not

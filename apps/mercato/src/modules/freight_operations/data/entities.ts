@@ -13,6 +13,18 @@ export type TruckType = (typeof TRUCK_TYPES)[number]
 export const CARGO_UNITS = ['trip', 'ton', 'kg', 'm3', 'pallet', 'container', 'other'] as const
 export type CargoUnit = (typeof CARGO_UNITS)[number]
 
+export const ORDER_TYPES = ['land', 'port_import'] as const
+export type OrderType = (typeof ORDER_TYPES)[number]
+
+export const PORT_TYPES = ['sea', 'land', 'air', 'dry_port'] as const
+export type PortType = (typeof PORT_TYPES)[number]
+
+export const CONTAINER_SOURCES = ['manual', 'extracted'] as const
+export type ContainerSource = (typeof CONTAINER_SOURCES)[number]
+
+export const CLOSE_STATUSES = ['open', 'in_progress', 'closed', 'failed'] as const
+export type CloseStatus = (typeof CLOSE_STATUSES)[number]
+
 export const CONTRACT_STATUSES = ['draft', 'active', 'suspended', 'terminated'] as const
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number]
 
@@ -81,7 +93,7 @@ export type ChecklistRunItem = ChecklistTemplateItem & {
   notes?: string | null
 }
 
-export const DOCUMENT_SEQUENCE_KINDS = ['order', 'contract', 'trip', 'abstract', 'delivery_note', 'adjustment_note', 'receipt_voucher'] as const
+export const DOCUMENT_SEQUENCE_KINDS = ['order', 'port_order', 'movement', 'contract', 'trip', 'abstract', 'delivery_note', 'adjustment_note', 'receipt_voucher'] as const
 export type DocumentSequenceKind = (typeof DOCUMENT_SEQUENCE_KINDS)[number]
 
 @Entity({ tableName: 'freight_orders' })
@@ -90,6 +102,9 @@ export type DocumentSequenceKind = (typeof DOCUMENT_SEQUENCE_KINDS)[number]
 @Index({ name: 'freight_orders_customer_idx', properties: ['organizationId', 'customerId'] })
 @Index({ name: 'freight_orders_requested_pickup_idx', properties: ['organizationId', 'requestedPickupAt'] })
 @Index({ name: 'freight_orders_product_idx', properties: ['organizationId', 'catalogProductId'] })
+@Index({ name: 'freight_orders_type_status_idx', properties: ['organizationId', 'orderType', 'status'] })
+@Index({ name: 'freight_orders_bl_idx', properties: ['organizationId', 'blNumber'] })
+@Index({ name: 'freight_orders_close_status_idx', properties: ['organizationId', 'closeStatus'] })
 @Index({
   name: 'freight_orders_number_unique_idx',
   expression:
@@ -101,7 +116,7 @@ export type DocumentSequenceKind = (typeof DOCUMENT_SEQUENCE_KINDS)[number]
     'create unique index "freight_orders_tracking_token_unique_idx" on "freight_orders" ("tracking_token") where tracking_token is not null and deleted_at is null',
 })
 export class FreightOrder {
-  [OptionalProps]?: 'status' | 'source' | 'submittedAt' | 'trackingToken' | 'currencyCode' | 'vatRate' | 'cargoHazardous' | 'cargoRefrigerated' | 'createdAt' | 'updatedAt' | 'deletedAt'
+  [OptionalProps]?: 'status' | 'source' | 'orderType' | 'submittedAt' | 'trackingToken' | 'currencyCode' | 'vatRate' | 'cargoHazardous' | 'cargoRefrigerated' | 'includeContainerTare' | 'containerTareTotalKg' | 'closeStatus' | 'closeAttempt' | 'closeWarnings' | 'createdAt' | 'updatedAt' | 'deletedAt'
 
   @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
   id!: string
@@ -118,6 +133,9 @@ export class FreightOrder {
   @Enum({ items: [...ORDER_STATUSES], type: 'text', name: 'status', default: 'draft' })
   status: OrderStatus = 'draft'
 
+  @Enum({ items: [...ORDER_TYPES], type: 'text', name: 'order_type', default: 'land' })
+  orderType: OrderType = 'land'
+
   @Enum({ items: [...ORDER_SOURCES], type: 'text', name: 'source', default: 'staff' })
   source: OrderSource = 'staff'
 
@@ -132,6 +150,54 @@ export class FreightOrder {
 
   @Property({ name: 'customer_snapshot', type: 'jsonb' })
   customerSnapshot: Record<string, unknown> = {}
+
+  @Property({ name: 'bl_number', type: 'text', nullable: true })
+  blNumber?: string | null
+
+  @Property({ name: 'bl_issue_date', type: 'date', nullable: true })
+  blIssueDate?: Date | null
+
+  @Property({ name: 'importer_name', type: 'text', nullable: true })
+  importerName?: string | null
+
+  @Property({ name: 'shipping_line', type: 'text', nullable: true })
+  shippingLine?: string | null
+
+  @Property({ name: 'vessel_name', type: 'text', nullable: true })
+  vesselName?: string | null
+
+  @Property({ name: 'voyage_number', type: 'text', nullable: true })
+  voyageNumber?: string | null
+
+  @Property({ name: 'country_of_origin', type: 'text', nullable: true })
+  countryOfOrigin?: string | null
+
+  @Property({ name: 'port_of_loading_id', type: 'uuid', nullable: true })
+  portOfLoadingId?: string | null
+
+  @Property({ name: 'port_of_loading_snapshot', type: 'jsonb', nullable: true })
+  portOfLoadingSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'port_of_discharge_id', type: 'uuid', nullable: true })
+  portOfDischargeId?: string | null
+
+  @Property({ name: 'port_of_discharge_snapshot', type: 'jsonb', nullable: true })
+  portOfDischargeSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'shipment_weight_kg', type: 'numeric', precision: 18, scale: 3, nullable: true })
+  shipmentWeightKg?: string | null
+
+  @Property({ name: 'include_container_tare', type: 'boolean', default: true })
+  includeContainerTare: boolean = true
+
+  @Property({ name: 'container_tare_total_kg', type: 'numeric', precision: 18, scale: 3, default: '0' })
+  containerTareTotalKg: string = '0'
+
+  @Property({ name: 'billable_weight_kg', type: 'numeric', precision: 18, scale: 3, nullable: true })
+  billableWeightKg?: string | null
+
+  @Property({ name: 'billable_weight_override_kg', type: 'numeric', precision: 18, scale: 3, nullable: true })
+  billableWeightOverrideKg?: string | null
 
   @Property({ name: 'cargo_description', type: 'text' })
   cargoDescription!: string
@@ -261,6 +327,27 @@ export class FreightOrder {
 
   @Property({ name: 'notes', type: 'text', nullable: true })
   notes?: string | null
+
+  @Enum({ items: [...CLOSE_STATUSES], type: 'text', name: 'close_status', default: 'open' })
+  closeStatus: CloseStatus = 'open'
+
+  @Property({ name: 'close_attempt', type: 'integer', default: 0 })
+  closeAttempt: number = 0
+
+  @Property({ name: 'close_attempted_at', type: Date, nullable: true })
+  closeAttemptedAt?: Date | null
+
+  @Property({ name: 'close_key', type: 'uuid', nullable: true })
+  closeKey?: string | null
+
+  @Property({ name: 'close_error', type: 'text', nullable: true })
+  closeError?: string | null
+
+  @Property({ name: 'close_warnings', type: 'jsonb', default: [], nullable: false })
+  closeWarnings: string[] = []
+
+  @Property({ name: 'closed_at', type: Date, nullable: true })
+  closedAt?: Date | null
 
   @Property({ name: 'created_by', type: 'uuid', nullable: true })
   createdBy?: string | null
@@ -1603,6 +1690,262 @@ export class FreightChecklistRun {
   deletedAt?: Date | null
 }
 
+@Entity({ tableName: 'freight_ports' })
+@Index({ name: 'freight_ports_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_ports_active_name_idx', properties: ['organizationId', 'isActive', 'name'] })
+@Index({
+  name: 'freight_ports_code_unique_idx',
+  expression:
+    'create unique index "freight_ports_code_unique_idx" on "freight_ports" ("organization_id", "tenant_id", "code") where deleted_at is null',
+})
+export class FreightPort {
+  [OptionalProps]?: 'portType' | 'isActive' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ type: 'text' })
+  code!: string
+
+  @Property({ type: 'text' })
+  name!: string
+
+  @Property({ name: 'name_ar', type: 'text', nullable: true })
+  nameAr?: string | null
+
+  @Property({ name: 'country_code', type: 'text' })
+  countryCode!: string
+
+  @Property({ type: 'text', nullable: true })
+  city?: string | null
+
+  @Property({ name: 'un_locode', type: 'text', nullable: true })
+  unLocode?: string | null
+
+  @Enum({ items: [...PORT_TYPES], type: 'text', name: 'port_type', default: 'sea' })
+  portType: PortType = 'sea'
+
+  @Property({ name: 'is_active', type: 'boolean', default: true })
+  isActive: boolean = true
+
+  @Property({ type: 'text', nullable: true })
+  notes?: string | null
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
+@Entity({ tableName: 'freight_container_types' })
+@Index({ name: 'freight_container_types_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_container_types_active_idx', properties: ['organizationId', 'isActive', 'sortOrder'] })
+@Index({
+  name: 'freight_container_types_code_unique_idx',
+  expression:
+    'create unique index "freight_container_types_code_unique_idx" on "freight_container_types" ("organization_id", "tenant_id", "code") where deleted_at is null',
+})
+export class FreightContainerType {
+  [OptionalProps]?: 'tareWeightKg' | 'isActive' | 'sortOrder' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ type: 'text' })
+  code!: string
+
+  @Property({ type: 'text' })
+  name!: string
+
+  @Property({ name: 'iso_code', type: 'text', nullable: true })
+  isoCode?: string | null
+
+  @Property({ type: 'numeric', precision: 4, scale: 2, nullable: true })
+  teu?: string | null
+
+  @Property({ name: 'tare_weight_kg', type: 'numeric', precision: 18, scale: 3, default: '0' })
+  tareWeightKg: string = '0'
+
+  @Property({ name: 'max_gross_weight_kg', type: 'numeric', precision: 18, scale: 3, nullable: true })
+  maxGrossWeightKg?: string | null
+
+  @Property({ name: 'is_active', type: 'boolean', default: true })
+  isActive: boolean = true
+
+  @Property({ name: 'sort_order', type: 'integer', default: 0 })
+  sortOrder: number = 0
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
+@Entity({ tableName: 'freight_carriers' })
+@Index({ name: 'freight_carriers_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_carriers_vendor_idx', properties: ['organizationId', 'apVendorId'] })
+@Index({
+  name: 'freight_carriers_code_unique_idx',
+  expression:
+    'create unique index "freight_carriers_code_unique_idx" on "freight_carriers" ("organization_id", "tenant_id", "code") where deleted_at is null',
+})
+export class FreightCarrier {
+  [OptionalProps]?: 'isActive' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ type: 'text' })
+  code!: string
+
+  @Property({ type: 'text' })
+  name!: string
+
+  @Property({ name: 'name_ar', type: 'text', nullable: true })
+  nameAr?: string | null
+
+  @Property({ name: 'ap_vendor_id', type: 'uuid', nullable: true })
+  apVendorId?: string | null
+
+  @Property({ name: 'ap_vendor_snapshot', type: 'jsonb', nullable: true })
+  apVendorSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'vat_number', type: 'text', nullable: true })
+  vatNumber?: string | null
+
+  @Property({ name: 'cr_number', type: 'text', nullable: true })
+  crNumber?: string | null
+
+  @Property({ name: 'contact_name', type: 'text', nullable: true })
+  contactName?: string | null
+
+  @Property({ type: 'text', nullable: true })
+  phone?: string | null
+
+  @Property({ type: 'text', nullable: true })
+  email?: string | null
+
+  @Property({ name: 'default_expense_account_id', type: 'uuid', nullable: true })
+  defaultExpenseAccountId?: string | null
+
+  @Property({ name: 'is_active', type: 'boolean', default: true })
+  isActive: boolean = true
+
+  @Property({ type: 'text', nullable: true })
+  notes?: string | null
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
+@Entity({ tableName: 'freight_order_containers' })
+@Index({ name: 'freight_order_containers_scope_idx', properties: ['tenantId', 'organizationId'] })
+@Index({ name: 'freight_order_containers_order_idx', properties: ['organizationId', 'orderId', 'position'] })
+@Index({ name: 'freight_order_containers_type_idx', properties: ['organizationId', 'containerTypeId'] })
+@Index({
+  name: 'freight_order_containers_number_unique_idx',
+  expression:
+    'create unique index "freight_order_containers_number_unique_idx" on "freight_order_containers" ("organization_id", "tenant_id", "order_id", "container_number") where container_number is not null and deleted_at is null',
+})
+export class FreightOrderContainer {
+  [OptionalProps]?: 'source' | 'position' | 'createdAt' | 'updatedAt' | 'deletedAt'
+
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Property({ name: 'order_id', type: 'uuid' })
+  orderId!: string
+
+  @Property({ name: 'container_type_id', type: 'uuid', nullable: true })
+  containerTypeId?: string | null
+
+  @Property({ name: 'container_type_snapshot', type: 'jsonb', nullable: true })
+  containerTypeSnapshot?: Record<string, unknown> | null
+
+  @Property({ name: 'container_number', type: 'text', nullable: true })
+  containerNumber?: string | null
+
+  @Property({ name: 'seal_number', type: 'text', nullable: true })
+  sealNumber?: string | null
+
+  @Property({ name: 'tare_weight_kg', type: 'numeric', precision: 18, scale: 3, nullable: true })
+  tareWeightKg?: string | null
+
+  @Property({ name: 'gross_weight_kg', type: 'numeric', precision: 18, scale: 3, nullable: true })
+  grossWeightKg?: string | null
+
+  @Property({ name: 'payload_weight_kg', type: 'numeric', precision: 18, scale: 3, nullable: true })
+  payloadWeightKg?: string | null
+
+  @Enum({ items: [...CONTAINER_SOURCES], type: 'text', name: 'source', default: 'manual' })
+  source: ContainerSource = 'manual'
+
+  @Property({ type: 'integer', default: 0 })
+  position: number = 0
+
+  @Property({ type: 'text', nullable: true })
+  notes?: string | null
+
+  @Property({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy?: string | null
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onCreate: () => new Date(), onUpdate: () => new Date(), nullable: true })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
 export const FREIGHT_ENTITIES = [
   FreightOrder,
   FreightContract,
@@ -1620,4 +1963,8 @@ export const FREIGHT_ENTITIES = [
   FreightDocumentSequence,
   FreightChecklistTemplate,
   FreightChecklistRun,
+  FreightPort,
+  FreightContainerType,
+  FreightCarrier,
+  FreightOrderContainer,
 ] as const

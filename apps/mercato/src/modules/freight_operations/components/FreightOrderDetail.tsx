@@ -27,6 +27,7 @@ import { LIST_HREF } from './orderListMeta'
 import { FreightPaymentsPanel } from './FreightPaymentsPanel'
 import { DeliveryNotesSection } from './DeliveryNotesSection'
 import { ChecklistRunsSection } from './ChecklistRunsSection'
+import { OrderContainersSection } from './OrderContainersSection'
 import { buildAttachmentFileUrl } from '@open-mercato/core/modules/attachments/lib/imageUrls'
 import type { FreightOrderRow, FreightOrderStatus } from './FreightOrdersTable'
 
@@ -181,6 +182,13 @@ export default function FreightOrderDetail({ id }: { id: string }) {
   const podDocumentId = (order as unknown as Record<string, unknown>).pod_document_id as string | null | undefined
   const podSignatureDocumentId = (order as unknown as Record<string, unknown>).pod_signature_document_id as string | null | undefined
   const salesInvoiceId = (order as unknown as Record<string, unknown>).sales_invoice_id as string | null | undefined
+  const rawOrder = order as unknown as Record<string, unknown>
+  const orderType = String(rawOrder.order_type ?? 'land')
+  const closeStatus = String(rawOrder.close_status ?? 'open')
+  const isPortImport = orderType === 'port_import'
+  const canEditContainers = (status === 'draft' || status === 'confirmed') && closeStatus === 'open'
+  const portLoading = rawOrder.port_of_loading_snapshot as Record<string, unknown> | null | undefined
+  const portDischarge = rawOrder.port_of_discharge_snapshot as Record<string, unknown> | null | undefined
 
   return (
     <Page>
@@ -218,7 +226,7 @@ export default function FreightOrderDetail({ id }: { id: string }) {
                   {t('freight_operations.orders.actions.confirm.label', 'Confirm')}
                 </Button>
               )}
-              {status === 'completed' && (
+              {status === 'completed' && !isPortImport && (
                 <Button onClick={() => { void runAction('invoice', {}, {
                   confirmTitle: t('freight_operations.orders.actions.invoice.confirm', 'Issue a tax invoice for this order? This creates a sales invoice document.'),
                   success: t('freight_operations.orders.actions.invoice.success', 'Invoice issued.'),
@@ -254,6 +262,26 @@ export default function FreightOrderDetail({ id }: { id: string }) {
               <FieldRow label={t('freight_operations.orders.form.fields.truckType', 'Truck type')} value={t(`freight_operations.orders.truck_type.${order.truck_type_required}`, order.truck_type_required ?? '—')} />
             </DetailSection>
 
+            {isPortImport ? (
+              <DetailSection title={t('freight_operations.orders.detail.importTitle', 'Import / bill of lading')}>
+                <FieldRow label={t('freight_operations.orders.form.fields.blNumber', 'Bill of lading number')} value={String(rawOrder.bl_number ?? '—')} />
+                <FieldRow label={t('freight_operations.orders.form.fields.blIssueDate', 'B/L issue date')} value={formatFreightDate(rawOrder.bl_issue_date as string | null | undefined)} />
+                <FieldRow label={t('freight_operations.orders.form.fields.importerName', 'Importer')} value={String(rawOrder.importer_name ?? '—')} />
+                <FieldRow label={t('freight_operations.orders.form.fields.shippingLine', 'Shipping line')} value={String(rawOrder.shipping_line ?? '—')} />
+                <FieldRow label={t('freight_operations.orders.form.fields.vesselName', 'Vessel')} value={[rawOrder.vessel_name, rawOrder.voyage_number].filter(Boolean).join(' / ') || '—'} />
+                <FieldRow label={t('freight_operations.orders.form.fields.countryOfOrigin', 'Country of origin')} value={String(rawOrder.country_of_origin ?? '—')} />
+                <FieldRow
+                  label={t('freight_operations.orders.form.fields.portOfLoading', 'Port of loading')}
+                  value={portLoading ? [portLoading.code, portLoading.name].filter(Boolean).join(' · ') : '—'}
+                />
+                <FieldRow
+                  label={t('freight_operations.orders.form.fields.portOfDischarge', 'Port of discharge')}
+                  value={portDischarge ? [portDischarge.code, portDischarge.name].filter(Boolean).join(' · ') : '—'}
+                />
+                <FieldRow label={t('freight_operations.orders.detail.billableWeight', 'Billable weight')} value={`${Number(rawOrder.billable_weight_kg ?? 0).toLocaleString('en-US')} kg`} />
+              </DetailSection>
+            ) : null}
+
             <DetailSection title={t('freight_operations.orders.detail.pricing', 'Pricing')}>
               <FieldRow label={t('freight_operations.orders.form.fields.agreedAmount', 'Agreed amount (net, of VAT)')} value={formatFreightAmount(order.agreed_amount_net, order.currency_code)} />
               <FieldRow label={t('freight_operations.orders.form.fields.adjustment', 'Adjustment (signed, net)')} value={formatFreightAmount(order.adjustment_amount_net ?? '0', order.currency_code)} />
@@ -261,7 +289,11 @@ export default function FreightOrderDetail({ id }: { id: string }) {
             </DetailSection>
 
             <DetailSection title={t('freight_operations.orders.detail.assignment', 'Assignment')}>
-              {status === 'draft' ? (
+              {isPortImport ? (
+                <p className="text-sm text-muted-foreground">
+                  {t('freight_operations.orders.detail.portUsesMovements', 'Port-import orders are executed through their movements.')}
+                </p>
+              ) : status === 'draft' ? (
                 <p className="text-sm text-muted-foreground">{t('freight_operations.orders.detail.assignmentHint', 'Confirm the order before assigning a vehicle and driver.')}</p>
               ) : (
                 <div className="flex flex-col gap-3">
@@ -313,6 +345,11 @@ export default function FreightOrderDetail({ id }: { id: string }) {
             </DetailSection>
 
             <DetailSection title={t('freight_operations.orders.detail.execution', 'Execution')}>
+              {isPortImport ? (
+                <p className="text-sm text-muted-foreground">
+                  {t('freight_operations.orders.detail.portExecutionHint', 'Execution is tracked per movement.')}
+                </p>
+              ) : (
               <div className="flex flex-col gap-3">
                 <FieldRow label={t('freight_operations.orders.detail.dispatchedAt', 'Dispatched at')} value={formatFreightDate(((order as unknown as Record<string, unknown>).dispatched_at as string | null) ?? null)} />
                 {status === 'assigned' && (
@@ -409,10 +446,19 @@ export default function FreightOrderDetail({ id }: { id: string }) {
                   </Button>
                 )}
               </div>
+              )}
             </DetailSection>
 
             <ChecklistRunsSection orderId={order.id} />
           </div>
+
+          {isPortImport ? (
+            <OrderContainersSection
+              orderId={order.id}
+              canEdit={canEditContainers}
+              onChanged={() => { void query.refetch() }}
+            />
+          ) : null}
 
           {status !== 'draft' && status !== 'cancelled' ? (
             <DeliveryNotesSection

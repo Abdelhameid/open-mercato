@@ -23,6 +23,29 @@ export const PAYMENT_METHOD_VALUES = ['bank_transfer', 'cheque', 'cash', 'adjust
 export const PAYMENT_STATUS_VALUES = ['recorded', 'voided'] as const
 export const TRUCK_TYPE_VALUES = ['flatbed', 'curtain_side', 'refrigerated', 'tanker', 'tipper', 'lowbed', 'other'] as const
 export const CARGO_UNIT_VALUES = ['trip', 'ton', 'kg', 'm3', 'pallet', 'container', 'other'] as const
+export const ORDER_TYPE_VALUES = ['land', 'port_import'] as const
+export const PORT_TYPE_VALUES = ['sea', 'land', 'air', 'dry_port'] as const
+export const CONTAINER_SOURCE_VALUES = ['manual', 'extracted'] as const
+export const CLOSE_STATUS_VALUES = ['open', 'in_progress', 'closed', 'failed'] as const
+
+export const ORDER_TYPE_FALLBACKS: Record<string, string> = {
+  land: 'Land / factory',
+  port_import: 'Port import',
+}
+
+export const PORT_TYPE_FALLBACKS: Record<string, string> = {
+  sea: 'Sea port',
+  land: 'Land border',
+  air: 'Airport',
+  dry_port: 'Dry port',
+}
+
+export const CLOSE_STATUS_FALLBACKS: Record<string, string> = {
+  open: 'Open',
+  in_progress: 'Closing',
+  closed: 'Closed',
+  failed: 'Close failed',
+}
 
 export const CONTRACT_STATUS_FALLBACKS: Record<string, string> = {
   draft: 'Draft',

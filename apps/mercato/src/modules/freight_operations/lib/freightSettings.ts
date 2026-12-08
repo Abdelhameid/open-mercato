@@ -26,12 +26,19 @@ export type FreightSettings = {
   requirePodForBilling: boolean
   autoCreateTripOnConfirm: boolean
   orderNumberPrefix: string
+  portOrderNumberPrefix: string
+  movementNumberPrefix: string
   contractNumberPrefix: string
   tripNumberPrefix: string
   abstractNumberPrefix: string
   deliveryNoteNumberPrefix: string
   adjustmentNoteNumberPrefix: string
   receiptNumberPrefix: string
+  autoIncludeContainerTare: boolean
+  requirePodForClose: boolean
+  closeAutoPostGl: boolean
+  commissionHrSyncEnabled: boolean
+  expenseAccountCodes: Record<string, string>
 }
 
 export const FREIGHT_SETTINGS_DEFAULTS: FreightSettings = {
@@ -43,12 +50,28 @@ export const FREIGHT_SETTINGS_DEFAULTS: FreightSettings = {
   requirePodForBilling: false,
   autoCreateTripOnConfirm: false,
   orderNumberPrefix: 'FO',
+  portOrderNumberPrefix: 'FP',
+  movementNumberPrefix: 'MV',
   contractNumberPrefix: 'FC',
   tripNumberPrefix: 'FT',
   abstractNumberPrefix: 'FA',
   deliveryNoteNumberPrefix: 'DN',
   adjustmentNoteNumberPrefix: 'AN',
   receiptNumberPrefix: 'RV',
+  autoIncludeContainerTare: true,
+  requirePodForClose: true,
+  closeAutoPostGl: true,
+  commissionHrSyncEnabled: true,
+  expenseAccountCodes: {
+    carrier_freight: '5300',
+    yard_storage: '5500',
+    parking: '5500',
+    waiting_area: '5500',
+    appointment_slot: '5500',
+    handling: '5500',
+    toll: '5500',
+    other: '5500',
+  },
 }
 
 export type FreightSettingsScope = {
@@ -72,6 +95,10 @@ export function mergeFreightSettings(value: unknown): FreightSettings {
     autoCreateTripOnConfirm:
       stored.autoCreateTripOnConfirm ?? FREIGHT_SETTINGS_DEFAULTS.autoCreateTripOnConfirm,
     orderNumberPrefix: stored.orderNumberPrefix ?? FREIGHT_SETTINGS_DEFAULTS.orderNumberPrefix,
+    portOrderNumberPrefix:
+      stored.portOrderNumberPrefix ?? FREIGHT_SETTINGS_DEFAULTS.portOrderNumberPrefix,
+    movementNumberPrefix:
+      stored.movementNumberPrefix ?? FREIGHT_SETTINGS_DEFAULTS.movementNumberPrefix,
     contractNumberPrefix: stored.contractNumberPrefix ?? FREIGHT_SETTINGS_DEFAULTS.contractNumberPrefix,
     tripNumberPrefix: stored.tripNumberPrefix ?? FREIGHT_SETTINGS_DEFAULTS.tripNumberPrefix,
     abstractNumberPrefix: stored.abstractNumberPrefix ?? FREIGHT_SETTINGS_DEFAULTS.abstractNumberPrefix,
@@ -80,6 +107,16 @@ export function mergeFreightSettings(value: unknown): FreightSettings {
     adjustmentNoteNumberPrefix:
       stored.adjustmentNoteNumberPrefix ?? FREIGHT_SETTINGS_DEFAULTS.adjustmentNoteNumberPrefix,
     receiptNumberPrefix: stored.receiptNumberPrefix ?? FREIGHT_SETTINGS_DEFAULTS.receiptNumberPrefix,
+    autoIncludeContainerTare:
+      stored.autoIncludeContainerTare ?? FREIGHT_SETTINGS_DEFAULTS.autoIncludeContainerTare,
+    requirePodForClose: stored.requirePodForClose ?? FREIGHT_SETTINGS_DEFAULTS.requirePodForClose,
+    closeAutoPostGl: stored.closeAutoPostGl ?? FREIGHT_SETTINGS_DEFAULTS.closeAutoPostGl,
+    commissionHrSyncEnabled:
+      stored.commissionHrSyncEnabled ?? FREIGHT_SETTINGS_DEFAULTS.commissionHrSyncEnabled,
+    expenseAccountCodes: {
+      ...FREIGHT_SETTINGS_DEFAULTS.expenseAccountCodes,
+      ...(stored.expenseAccountCodes ?? {}),
+    },
   }
 }
 

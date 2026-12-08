@@ -156,6 +156,16 @@ numbering, availability, and the abstract state machine.
 - RTL-safe logical utilities only; money formatted with Western digits (ZATCA requirement).
 - Integration tests ship with each phase.
 
+## Port-import expansion (2026-12-08)
+
+Port-to-destination import drayage is specified separately in
+[`2026-12-08-freight-port-import-program.md`](2026-12-08-freight-port-import-program.md):
+B/L headers, order containers with tare weights, multi-leg movements, carrier subcontracting,
+route-based driver commissions, an explicit order close that creates the customer invoice, draft
+AP bills and HR commission incentives, client statements/job summaries, and document extraction.
+The land-flow entities, APIs and lifecycle described in this document are unchanged; port orders
+add `order_type='port_import'` and a separate `close_status`, and keep `orders.invoice` for land.
+
 ## Roadmap (explicitly out of scope here)
 
 Passenger/school transport program: students + guardians, B2C parent subscriptions, B2B school
@@ -173,3 +183,5 @@ freight-trip mirroring onto the fleet board.
   driver-incentive pair, plus a spreadsheet importer (`ImportContractRatesDialog` +
   `api/contract-routes/import`) that validates a dry run before committing. Integration coverage:
   `TC-FREIGHT-008` (import + projections) and `TC-FREIGHT-009` (staff list filters).
+- 2026-12-08: Port-import expansion specified in `2026-12-08-freight-port-import-program.md`;
+  Phase 1 (B/L header, ports, container types, carriers, order containers) implemented.

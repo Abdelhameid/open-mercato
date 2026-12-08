@@ -1,11 +1,14 @@
 import type { CrudEventsConfig, CrudIndexerConfig } from '@open-mercato/shared/lib/crud/types'
 import {
   FreightAdjustmentNote,
+  FreightCarrier,
   FreightChecklistTemplate,
+  FreightContainerType,
   FreightContract,
   FreightContractRoute,
   FreightDeliveryNote,
   FreightOrder,
+  FreightPort,
   FreightTrip,
   FreightTripAbstract,
 } from '../data/entities'
@@ -37,6 +40,10 @@ export const FREIGHT_DELIVERY_NOTE_ENTITY_ID = 'freight_operations:freight_deliv
 export const FREIGHT_ADJUSTMENT_NOTE_ENTITY_ID = 'freight_operations:freight_adjustment_note' as const
 export const FREIGHT_CHECKLIST_TEMPLATE_ENTITY_ID = 'freight_operations:freight_checklist_template' as const
 export const FREIGHT_CHECKLIST_RUN_ENTITY_ID = 'freight_operations:freight_checklist_run' as const
+export const FREIGHT_PORT_ENTITY_ID = 'freight_operations:freight_port' as const
+export const FREIGHT_CONTAINER_TYPE_ENTITY_ID = 'freight_operations:freight_container_type' as const
+export const FREIGHT_CARRIER_ENTITY_ID = 'freight_operations:freight_carrier' as const
+export const FREIGHT_ORDER_CONTAINER_ENTITY_ID = 'freight_operations:freight_order_container' as const
 
 export const freightOrderEvents = makeEvents<FreightOrder>('order')
 export const freightOrderIndexer = makeIndexer<FreightOrder>(FREIGHT_ORDER_ENTITY_ID)
@@ -61,3 +68,12 @@ export const freightAdjustmentNoteIndexer = makeIndexer<FreightAdjustmentNote>(F
 
 export const freightChecklistTemplateEvents = makeEvents<FreightChecklistTemplate>('checklist_template')
 export const freightChecklistTemplateIndexer = makeIndexer<FreightChecklistTemplate>(FREIGHT_CHECKLIST_TEMPLATE_ENTITY_ID)
+
+export const freightPortEvents = makeEvents<FreightPort>('port')
+export const freightPortIndexer = makeIndexer<FreightPort>(FREIGHT_PORT_ENTITY_ID)
+
+export const freightContainerTypeEvents = makeEvents<FreightContainerType>('container_type')
+export const freightContainerTypeIndexer = makeIndexer<FreightContainerType>(FREIGHT_CONTAINER_TYPE_ENTITY_ID)
+
+export const freightCarrierEvents = makeEvents<FreightCarrier>('carrier')
+export const freightCarrierIndexer = makeIndexer<FreightCarrier>(FREIGHT_CARRIER_ENTITY_ID)

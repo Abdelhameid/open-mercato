@@ -24,6 +24,21 @@ export type FreightOrderFixtureInput = {
   requestedPickupAt?: string;
   requestedDeliveryAt?: string;
   truckTypeRequired?: string;
+  orderType?: 'land' | 'port_import';
+  blNumber?: string;
+  blIssueDate?: string;
+  importerName?: string;
+  shippingLine?: string;
+  vesselName?: string;
+  voyageNumber?: string;
+  countryOfOrigin?: string;
+  portOfLoadingId?: string;
+  portOfLoadingSnapshot?: Record<string, unknown>;
+  portOfDischargeId?: string;
+  portOfDischargeSnapshot?: Record<string, unknown>;
+  shipmentWeightKg?: string | number;
+  includeContainerTare?: boolean;
+  billableWeightOverrideKg?: string | number | null;
 };
 
 export type FreightContractFixtureInput = {
@@ -133,6 +148,73 @@ export async function createTransportDriverFixture(
   }, ['id', 'driverId']);
 }
 
+export type FreightPortFixtureResult = {
+  id: string;
+  code: string;
+  name: string;
+  countryCode: string;
+};
+
+export async function createFreightPortFixture(
+  request: APIRequestContext,
+  token: string,
+  overrides: { code?: string; name?: string; countryCode?: string; portType?: string } = {},
+): Promise<FreightPortFixtureResult> {
+  const suffix = uniqueFreightSuffix();
+  const code = overrides.code ?? `QA${Date.now().toString(36).toUpperCase()}${fixtureCounter}`;
+  const name = overrides.name ?? `QA port ${suffix}`;
+  const countryCode = overrides.countryCode ?? 'SA';
+  const id = await createFreightEntity(request, token, '/api/freight_operations/ports', {
+    code,
+    name,
+    countryCode,
+    city: 'Jeddah',
+    portType: overrides.portType ?? 'sea',
+    isActive: true,
+  }, ['id', 'portId']);
+  return { id, code, name, countryCode };
+}
+
+export type FreightContainerTypeFixtureResult = {
+  id: string;
+  code: string;
+  name: string;
+  tareWeightKg: string;
+};
+
+export async function createFreightContainerTypeFixture(
+  request: APIRequestContext,
+  token: string,
+  overrides: { code?: string; name?: string; tareWeightKg?: string } = {},
+): Promise<FreightContainerTypeFixtureResult> {
+  const suffix = uniqueFreightSuffix();
+  const code = overrides.code ?? `QA${Date.now().toString(36).toUpperCase()}${fixtureCounter}`;
+  const name = overrides.name ?? `QA container ${suffix}`;
+  const tareWeightKg = overrides.tareWeightKg ?? '2200';
+  const id = await createFreightEntity(request, token, '/api/freight_operations/container-types', {
+    code,
+    name,
+    tareWeightKg,
+    isActive: true,
+    sortOrder: 999,
+  }, ['id', 'containerTypeId']);
+  return { id, code, name, tareWeightKg };
+}
+
+export async function createFreightCarrierFixture(
+  request: APIRequestContext,
+  token: string,
+  overrides: { code?: string; name?: string; apVendorId?: string | null } = {},
+): Promise<string> {
+  const suffix = uniqueFreightSuffix();
+  return createFreightEntity(request, token, '/api/freight_operations/carriers', {
+    code: overrides.code ?? `QA${Date.now().toString(36).toUpperCase()}${fixtureCounter}`,
+    name: overrides.name ?? `QA carrier ${suffix}`,
+    ...(overrides.apVendorId ? { apVendorId: overrides.apVendorId } : {}),
+    isActive: true,
+  }, ['id', 'carrierId']);
+}
+
 export async function createFreightOrderFixture(
   request: APIRequestContext,
   token: string,
@@ -148,6 +230,21 @@ export async function createFreightOrderFixture(
     ...(input.requestedPickupAt ? { requestedPickupAt: input.requestedPickupAt } : {}),
     ...(input.requestedDeliveryAt ? { requestedDeliveryAt: input.requestedDeliveryAt } : {}),
     ...(input.truckTypeRequired ? { truckTypeRequired: input.truckTypeRequired } : {}),
+    ...(input.orderType ? { orderType: input.orderType } : {}),
+    ...(input.blNumber ? { blNumber: input.blNumber } : {}),
+    ...(input.blIssueDate ? { blIssueDate: input.blIssueDate } : {}),
+    ...(input.importerName ? { importerName: input.importerName } : {}),
+    ...(input.shippingLine ? { shippingLine: input.shippingLine } : {}),
+    ...(input.vesselName ? { vesselName: input.vesselName } : {}),
+    ...(input.voyageNumber ? { voyageNumber: input.voyageNumber } : {}),
+    ...(input.countryOfOrigin ? { countryOfOrigin: input.countryOfOrigin } : {}),
+    ...(input.portOfLoadingId ? { portOfLoadingId: input.portOfLoadingId } : {}),
+    ...(input.portOfLoadingSnapshot ? { portOfLoadingSnapshot: input.portOfLoadingSnapshot } : {}),
+    ...(input.portOfDischargeId ? { portOfDischargeId: input.portOfDischargeId } : {}),
+    ...(input.portOfDischargeSnapshot ? { portOfDischargeSnapshot: input.portOfDischargeSnapshot } : {}),
+    ...(input.shipmentWeightKg !== undefined ? { shipmentWeightKg: input.shipmentWeightKg } : {}),
+    ...(input.includeContainerTare !== undefined ? { includeContainerTare: input.includeContainerTare } : {}),
+    ...(input.billableWeightOverrideKg !== undefined ? { billableWeightOverrideKg: input.billableWeightOverrideKg } : {}),
     customerId: input.customerId,
     customerSnapshot: input.customerSnapshot,
   }, ['id', 'orderId']);

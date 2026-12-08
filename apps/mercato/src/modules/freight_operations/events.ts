@@ -63,6 +63,16 @@ const events = [
   { id: 'freight_operations.driver.rest_ended', label: 'Driver Rest Break Ended', entity: 'driver', category: 'lifecycle' },
   { id: 'freight_operations.driver.sos', label: 'Driver SOS Raised', entity: 'driver', category: 'lifecycle' },
   { id: 'freight_operations.driver.rated', label: 'Driver Rated by Customer', entity: 'driver', category: 'lifecycle' },
+  { id: 'freight_operations.port.created', label: 'Freight Port Created', entity: 'port', category: 'crud' },
+  { id: 'freight_operations.port.updated', label: 'Freight Port Updated', entity: 'port', category: 'crud' },
+  { id: 'freight_operations.port.deleted', label: 'Freight Port Deleted', entity: 'port', category: 'crud' },
+  { id: 'freight_operations.container_type.created', label: 'Freight Container Type Created', entity: 'container_type', category: 'crud' },
+  { id: 'freight_operations.container_type.updated', label: 'Freight Container Type Updated', entity: 'container_type', category: 'crud' },
+  { id: 'freight_operations.container_type.deleted', label: 'Freight Container Type Deleted', entity: 'container_type', category: 'crud' },
+  { id: 'freight_operations.carrier.created', label: 'Freight Carrier Created', entity: 'carrier', category: 'crud' },
+  { id: 'freight_operations.carrier.updated', label: 'Freight Carrier Updated', entity: 'carrier', category: 'crud' },
+  { id: 'freight_operations.carrier.deleted', label: 'Freight Carrier Deleted', entity: 'carrier', category: 'crud' },
+  { id: 'freight_operations.order.containers_updated', label: 'Freight Order Containers Updated', entity: 'order', category: 'custom' },
 ] as const
 
 export const eventsConfig = createModuleEvents({

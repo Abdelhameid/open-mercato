@@ -32,6 +32,7 @@ import { assertFreightAssignmentAvailable } from '../lib/assignment'
 import { findTransportScheduleReference } from '../lib/transportReference'
 import { recordDeliveryChecklist } from '../lib/checklist'
 import { buildInvoiceDraft } from '../lib/invoiceDraft'
+import { computeBillableWeightKg } from '../lib/containerWeight'
 import { toAmountNumber } from '../lib/money'
 import {
   createFreightSalesInvoice,
@@ -119,6 +120,7 @@ async function ensureAutoTripForOrder(
   scope: FreightScope,
   settings: FreightSettings,
 ): Promise<void> {
+  if (order.orderType !== 'land') return
   if (!settings.autoCreateTripOnConfirm) return
   const em = entityManager(ctx)
   const existing = await em.findOne(FreightTrip, {
@@ -172,13 +174,49 @@ const orderCrudConfig: CrudCommandConfig<FreightOrder> = {
     const scope = resolveScope(ctx)
     const settings = await loadSettings(ctx, scope)
     const em = entityManager(ctx)
-    const orderNumber = await allocateDocumentNumber(em, scope, 'order', settings)
+    const orderType = (input.orderType as FreightOrder['orderType']) ?? 'land'
+    const orderNumber = await allocateDocumentNumber(
+      em,
+      scope,
+      orderType === 'port_import' ? 'port_order' : 'order',
+      settings,
+    )
+    const shipmentWeightKg = optionalString(input.shipmentWeightKg)
+    const includeContainerTare =
+      input.includeContainerTare === undefined
+        ? settings.autoIncludeContainerTare
+        : Boolean(input.includeContainerTare)
+    const billableWeightOverrideKg = optionalString(input.billableWeightOverrideKg)
     return {
       orderNumber,
       status: 'draft',
+      orderType,
       trackingToken: createTrackingToken(),
       customerId: String(input.customerId),
       customerSnapshot: input.customerSnapshot as Record<string, unknown>,
+      blNumber: optionalString(input.blNumber),
+      blIssueDate: toDate(input.blIssueDate),
+      importerName: optionalString(input.importerName),
+      shippingLine: optionalString(input.shippingLine),
+      vesselName: optionalString(input.vesselName),
+      voyageNumber: optionalString(input.voyageNumber),
+      countryOfOrigin: optionalString(input.countryOfOrigin)?.toUpperCase() ?? null,
+      portOfLoadingId: (input.portOfLoadingId as string | null | undefined) ?? null,
+      portOfLoadingSnapshot:
+        (input.portOfLoadingSnapshot as Record<string, unknown> | null | undefined) ?? null,
+      portOfDischargeId: (input.portOfDischargeId as string | null | undefined) ?? null,
+      portOfDischargeSnapshot:
+        (input.portOfDischargeSnapshot as Record<string, unknown> | null | undefined) ?? null,
+      shipmentWeightKg,
+      includeContainerTare,
+      containerTareTotalKg: '0',
+      billableWeightOverrideKg,
+      billableWeightKg: computeBillableWeightKg({
+        shipmentWeightKg,
+        containerTareTotalKg: '0',
+        includeContainerTare,
+        overrideKg: billableWeightOverrideKg,
+      }),
       cargoDescription: String(input.cargoDescription),
       cargoWeightKg: optionalString(input.cargoWeightKg),
       cargoVolumeM3: optionalString(input.cargoVolumeM3),
@@ -205,10 +243,52 @@ const orderCrudConfig: CrudCommandConfig<FreightOrder> = {
       notes: optionalString(input.notes),
     }
   },
-  toUpdateData: (input) =>
-    compact({
+  toUpdateData: (input, current) => {
+    const touchesWeight =
+      input.shipmentWeightKg !== undefined
+      || input.includeContainerTare !== undefined
+      || input.billableWeightOverrideKg !== undefined
+    const shipmentWeightKg =
+      input.shipmentWeightKg === undefined
+        ? current.shipmentWeightKg
+        : optionalString(input.shipmentWeightKg)
+    const includeContainerTare =
+      input.includeContainerTare === undefined
+        ? current.includeContainerTare
+        : Boolean(input.includeContainerTare)
+    const billableWeightOverrideKg =
+      input.billableWeightOverrideKg === undefined
+        ? current.billableWeightOverrideKg
+        : optionalString(input.billableWeightOverrideKg)
+    return compact({
       customerId: input.customerId === undefined ? undefined : String(input.customerId),
       customerSnapshot: input.customerSnapshot,
+      blNumber: input.blNumber === undefined ? undefined : optionalString(input.blNumber),
+      blIssueDate: input.blIssueDate === undefined ? undefined : toDate(input.blIssueDate),
+      importerName: input.importerName === undefined ? undefined : optionalString(input.importerName),
+      shippingLine: input.shippingLine === undefined ? undefined : optionalString(input.shippingLine),
+      vesselName: input.vesselName === undefined ? undefined : optionalString(input.vesselName),
+      voyageNumber: input.voyageNumber === undefined ? undefined : optionalString(input.voyageNumber),
+      countryOfOrigin:
+        input.countryOfOrigin === undefined
+          ? undefined
+          : optionalString(input.countryOfOrigin)?.toUpperCase() ?? null,
+      portOfLoadingId: input.portOfLoadingId,
+      portOfLoadingSnapshot: input.portOfLoadingSnapshot,
+      portOfDischargeId: input.portOfDischargeId,
+      portOfDischargeSnapshot: input.portOfDischargeSnapshot,
+      shipmentWeightKg: input.shipmentWeightKg === undefined ? undefined : shipmentWeightKg,
+      includeContainerTare: input.includeContainerTare === undefined ? undefined : includeContainerTare,
+      billableWeightOverrideKg:
+        input.billableWeightOverrideKg === undefined ? undefined : billableWeightOverrideKg,
+      billableWeightKg: touchesWeight
+        ? computeBillableWeightKg({
+            shipmentWeightKg,
+            containerTareTotalKg: current.containerTareTotalKg,
+            includeContainerTare,
+            overrideKg: billableWeightOverrideKg,
+          })
+        : undefined,
       cargoDescription: input.cargoDescription === undefined ? undefined : String(input.cargoDescription),
       cargoWeightKg: optionalString(input.cargoWeightKg),
       cargoVolumeM3: optionalString(input.cargoVolumeM3),
@@ -233,7 +313,8 @@ const orderCrudConfig: CrudCommandConfig<FreightOrder> = {
       currencyCode: input.currencyCode,
       vatRate: input.vatRate === undefined ? undefined : String(input.vatRate),
       notes: optionalString(input.notes),
-    }),
+    })
+  },
   events: freightOrderEvents,
   indexer: freightOrderIndexer,
   beforeUpdate: async (input, current) => {
@@ -241,11 +322,17 @@ const orderCrudConfig: CrudCommandConfig<FreightOrder> = {
     if (order.status !== 'draft' && order.status !== 'confirmed') {
       return raiseFreightError(409, 'order_not_editable', 'Only draft or confirmed orders can be edited.')
     }
+    if (order.closeStatus !== 'open') {
+      return raiseFreightError(409, 'order_closed', 'A closed order cannot be edited.')
+    }
+    if (input.orderType !== undefined && input.orderType !== order.orderType) {
+      return raiseFreightError(409, 'order_type_immutable', 'The order type cannot be changed after creation.')
+    }
   },
   beforeDelete: async (current) => {
     const order = current as FreightOrder
-    if (order.salesInvoiceId || order.status === 'invoiced') {
-      return raiseFreightError(409, 'order_not_deletable', 'An invoiced order cannot be deleted.')
+    if (order.salesInvoiceId || order.status === 'invoiced' || order.closeStatus !== 'open') {
+      return raiseFreightError(409, 'order_not_deletable', 'An invoiced or closed order cannot be deleted.')
     }
   },
 }
@@ -412,6 +499,9 @@ const assignOrderCommand: CommandHandler<AssignOrderInput, { orderId: string }> 
     const em = entityManager(ctx)
     const order = await em.transactional(async (tx) => {
       const locked = await findOrderForUpdate(ctx, tx, scope, input.id)
+      if (locked.orderType === 'port_import') {
+        return raiseFreightError(409, 'use_movements', 'Port-import orders are executed through their movements.')
+      }
       if (locked.status !== 'confirmed' && locked.status !== 'assigned') {
         return raiseFreightError(409, 'order_not_assignable', 'Only confirmed orders can be assigned.')
       }
@@ -493,6 +583,9 @@ const dispatchOrderCommand: CommandHandler<{ id: string }, { orderId: string }> 
     const em = entityManager(ctx)
     const order = await em.transactional(async (tx) => {
       const locked = await findOrderForUpdate(ctx, tx, scope, input.id)
+      if (locked.orderType === 'port_import') {
+        return raiseFreightError(409, 'use_movements', 'Port-import orders are executed through their movements.')
+      }
       if (locked.status !== 'assigned') {
         return raiseFreightError(409, 'order_not_assigned', 'Only assigned orders can be dispatched.')
       }
@@ -535,6 +628,9 @@ const deliverOrderCommand: CommandHandler<DeliverOrderInput, { orderId: string }
     const em = entityManager(ctx)
     const result = await em.transactional(async (tx) => {
       const locked = await findOrderForUpdate(ctx, tx, scope, input.id)
+      if (locked.orderType === 'port_import') {
+        return raiseFreightError(409, 'use_movements', 'Port-import orders are delivered through their movements.')
+      }
       if (locked.status !== 'in_transit' && locked.status !== 'delivered') {
         return raiseFreightError(409, 'order_not_in_transit', 'Only orders in transit can be delivered.')
       }
@@ -605,6 +701,9 @@ const completeOrderCommand: CommandHandler<{ id: string }, { orderId: string }> 
     const em = entityManager(ctx)
     const order = await em.transactional(async (tx) => {
       const locked = await findOrderForUpdate(ctx, tx, scope, input.id)
+      if (locked.orderType === 'port_import') {
+        return raiseFreightError(409, 'use_movements', 'Port-import orders are completed through their movements.')
+      }
       if (locked.status !== 'delivered') {
         return raiseFreightError(409, 'order_not_delivered', 'Only delivered orders can be completed.')
       }
@@ -686,6 +785,9 @@ const invoiceOrderCommand: CommandHandler<{ id: string }, InvoiceOrderResult> = 
       deletedAt: null,
     })
     if (!order) return raiseFreightError(404, 'order_not_found', 'Freight order not found.')
+    if (order.orderType === 'port_import') {
+      return raiseFreightError(409, 'use_close', 'Port-import orders are billed through the closing workflow.')
+    }
     if (order.status !== 'completed') {
       return raiseFreightError(409, 'order_not_completed', 'Only completed orders can be invoiced.')
     }

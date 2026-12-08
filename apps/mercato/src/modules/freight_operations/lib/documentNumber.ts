@@ -11,6 +11,10 @@ export function numberPrefix(kind: DocumentSequenceKind, settings: FreightSettin
   switch (kind) {
     case 'order':
       return settings.orderNumberPrefix
+    case 'port_order':
+      return settings.portOrderNumberPrefix
+    case 'movement':
+      return settings.movementNumberPrefix
     case 'contract':
       return settings.contractNumberPrefix
     case 'trip':

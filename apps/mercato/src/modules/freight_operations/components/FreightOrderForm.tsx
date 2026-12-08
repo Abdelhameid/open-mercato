@@ -7,9 +7,10 @@ import { createCrud, deleteCrud, fetchCrudList, updateCrud } from '@open-mercato
 import { withFlash } from '@open-mercato/ui/backend/utils/flash'
 import { createCrudFormError } from '@open-mercato/ui/backend/utils/serverErrors'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
-import { useCustomerOptions, type FreightCustomerSnapshot } from './freightOptions'
+import { useCustomerOptions, usePortOptions, type FreightCustomerSnapshot, type FreightPortOption } from './freightOptions'
 import type { FreightOrderRow } from './FreightOrdersTable'
 import { LIST_HREF } from './orderListMeta'
+import { ORDER_TYPE_VALUES } from '../lib/freightEnums'
 
 // Literal on purpose: this is a client component, so importing the command module
 // (entities, ORM decorators) would drag server-only code into the browser bundle.
@@ -22,6 +23,19 @@ export const CARGO_UNIT_VALUES = ['trip', 'ton', 'kg', 'm3', 'pallet', 'containe
 export type OrderFormValues = {
   id: string
   customerId: string
+  orderType: string
+  blNumber: string
+  blIssueDate: string
+  importerName: string
+  shippingLine: string
+  vesselName: string
+  voyageNumber: string
+  countryOfOrigin: string
+  portOfLoadingId: string
+  portOfDischargeId: string
+  shipmentWeightKg: string
+  includeContainerTare: boolean
+  billableWeightOverrideKg: string
   cargoDescription: string
   cargoWeightKg: string
   cargoVolumeM3: string
@@ -71,9 +85,24 @@ function textOf(value: unknown): string {
 }
 
 export function toOrderFormValues(row: FreightOrderRow): OrderFormValues {
+  const raw = row as unknown as Record<string, unknown>
+  const blIssueDate = textOf(raw.bl_issue_date)
   return {
     id: row.id,
     customerId: row.customer_id ?? '',
+    orderType: textOf(raw.order_type) || 'land',
+    blNumber: textOf(raw.bl_number),
+    blIssueDate: blIssueDate.slice(0, 10),
+    importerName: textOf(raw.importer_name),
+    shippingLine: textOf(raw.shipping_line),
+    vesselName: textOf(raw.vessel_name),
+    voyageNumber: textOf(raw.voyage_number),
+    countryOfOrigin: textOf(raw.country_of_origin),
+    portOfLoadingId: textOf(raw.port_of_loading_id),
+    portOfDischargeId: textOf(raw.port_of_discharge_id),
+    shipmentWeightKg: textOf(raw.shipment_weight_kg),
+    includeContainerTare: raw.include_container_tare !== false,
+    billableWeightOverrideKg: textOf(raw.billable_weight_override_kg),
     cargoDescription: textOf(row.cargo_description),
     cargoWeightKg: textOf((row as unknown as Record<string, unknown>).cargo_weight_kg),
     cargoVolumeM3: textOf((row as unknown as Record<string, unknown>).cargo_volume_m3),
@@ -104,6 +133,19 @@ export function buildOrderFormDefaults(id = ''): OrderFormValues {
   return {
     id,
     customerId: '',
+    orderType: 'land',
+    blNumber: '',
+    blIssueDate: '',
+    importerName: '',
+    shippingLine: '',
+    vesselName: '',
+    voyageNumber: '',
+    countryOfOrigin: '',
+    portOfLoadingId: '',
+    portOfDischargeId: '',
+    shipmentWeightKg: '',
+    includeContainerTare: true,
+    billableWeightOverrideKg: '',
     cargoDescription: '',
     cargoWeightKg: '',
     cargoVolumeM3: '',
@@ -144,15 +186,43 @@ export function toOrderPayload(
   values: OrderFormValues,
   snapshot: FreightCustomerSnapshot | null,
   t: (key: string, fallback: string) => string,
+  portsById?: Map<string, FreightPortOption>,
 ): Record<string, unknown> {
   if (!snapshot) {
     throw createCrudFormError(t('freight_operations.orders.form.error.customerMissing', 'Choose a customer from the list.'))
   }
   const pickupAt = fromDateTimeLocal(values.requestedPickupAt)
   const deliveryAt = fromDateTimeLocal(values.requestedDeliveryAt)
+  const portSnapshot = (portId: string): Record<string, unknown> | null => {
+    if (!portId) return null
+    const port = portsById?.get(portId)
+    if (!port) return null
+    return {
+      id: port.id,
+      code: port.code,
+      name: port.name,
+      nameAr: port.nameAr,
+      countryCode: port.countryCode,
+    }
+  }
   return {
     customerId: values.customerId,
     customerSnapshot: snapshot,
+    orderType: values.orderType || 'land',
+    blNumber: optional(values.blNumber),
+    blIssueDate: optional(values.blIssueDate),
+    importerName: optional(values.importerName),
+    shippingLine: optional(values.shippingLine),
+    vesselName: optional(values.vesselName),
+    voyageNumber: optional(values.voyageNumber),
+    countryOfOrigin: optional(values.countryOfOrigin)?.toUpperCase() ?? null,
+    portOfLoadingId: optional(values.portOfLoadingId),
+    portOfLoadingSnapshot: portSnapshot(values.portOfLoadingId),
+    portOfDischargeId: optional(values.portOfDischargeId),
+    portOfDischargeSnapshot: portSnapshot(values.portOfDischargeId),
+    shipmentWeightKg: optional(values.shipmentWeightKg),
+    includeContainerTare: values.includeContainerTare,
+    billableWeightOverrideKg: optional(values.billableWeightOverrideKg),
     cargoDescription: values.cargoDescription.trim(),
     cargoWeightKg: optional(values.cargoWeightKg),
     cargoVolumeM3: optional(values.cargoVolumeM3),
@@ -180,14 +250,118 @@ export function toOrderPayload(
 
 type Translate = ReturnType<typeof useT>
 
-function useOrderFields(t: Translate, customerOptions: Array<{ value: string; label: string }>): CrudField[] {
-  return React.useMemo<CrudField[]>(() => [
+function useOrderFields(
+  t: Translate,
+  customerOptions: Array<{ value: string; label: string }>,
+  portOptions: Array<{ value: string; label: string }>,
+): CrudField[] {
+  return React.useMemo<CrudField[]>(() => {
+    const portImport = { field: 'orderType', equals: 'port_import' } as const
+    return [
+    {
+      id: 'orderType',
+      label: t('freight_operations.orders.form.fields.orderType', 'Order type'),
+      type: 'select',
+      options: ORDER_TYPE_VALUES.map((value) => ({
+        value,
+        label: t(`freight_operations.orders.order_type.${value}`, value === 'port_import' ? 'Port import' : 'Land / factory'),
+      })),
+    },
     {
       id: 'customerId',
       label: t('freight_operations.orders.form.fields.customer', 'Customer'),
       type: 'select',
       required: true,
       options: customerOptions,
+    },
+    {
+      id: 'blNumber',
+      label: t('freight_operations.orders.form.fields.blNumber', 'Bill of lading number'),
+      type: 'text',
+      layout: 'half',
+      visibleWhen: portImport,
+    },
+    {
+      id: 'blIssueDate',
+      label: t('freight_operations.orders.form.fields.blIssueDate', 'B/L issue date'),
+      type: 'date',
+      layout: 'half',
+      visibleWhen: portImport,
+    },
+    {
+      id: 'importerName',
+      label: t('freight_operations.orders.form.fields.importerName', 'Importer'),
+      type: 'text',
+      layout: 'half',
+      visibleWhen: portImport,
+    },
+    {
+      id: 'shippingLine',
+      label: t('freight_operations.orders.form.fields.shippingLine', 'Shipping line'),
+      type: 'text',
+      layout: 'half',
+      visibleWhen: portImport,
+    },
+    {
+      id: 'vesselName',
+      label: t('freight_operations.orders.form.fields.vesselName', 'Vessel'),
+      type: 'text',
+      layout: 'half',
+      visibleWhen: portImport,
+    },
+    {
+      id: 'voyageNumber',
+      label: t('freight_operations.orders.form.fields.voyageNumber', 'Voyage'),
+      type: 'text',
+      layout: 'half',
+      visibleWhen: portImport,
+    },
+    {
+      id: 'countryOfOrigin',
+      label: t('freight_operations.orders.form.fields.countryOfOrigin', 'Country of origin'),
+      type: 'text',
+      layout: 'half',
+      description: t('freight_operations.orders.form.fields.countryOfOriginHelp', 'Two-letter ISO country code, e.g. CN.'),
+      visibleWhen: portImport,
+    },
+    {
+      id: 'portOfLoadingId',
+      label: t('freight_operations.orders.form.fields.portOfLoading', 'Port of loading'),
+      type: 'select',
+      layout: 'half',
+      options: portOptions,
+      visibleWhen: portImport,
+    },
+    {
+      id: 'portOfDischargeId',
+      label: t('freight_operations.orders.form.fields.portOfDischarge', 'Port of discharge'),
+      type: 'select',
+      layout: 'half',
+      options: portOptions,
+      visibleWhen: portImport,
+    },
+    {
+      id: 'shipmentWeightKg',
+      label: t('freight_operations.orders.form.fields.shipmentWeight', 'Shipment weight (kg)'),
+      type: 'number',
+      layout: 'third',
+      visibleWhen: portImport,
+    },
+    {
+      id: 'includeContainerTare',
+      label: t('freight_operations.orders.form.fields.includeContainerTare', 'Add container tare'),
+      type: 'checkbox',
+      layout: 'third',
+      description: t('freight_operations.orders.form.fields.includeContainerTareHelp', 'Adds the container tare weights to the shipment weight automatically.'),
+      visibleWhen: portImport,
+    },
+    {
+      id: 'billableWeightOverrideKg',
+      label: t('freight_operations.orders.form.fields.billableWeightOverride', 'Billable weight override (kg)'),
+      type: 'number',
+      layout: 'third',
+      description: t('freight_operations.orders.form.fields.billableWeightOverrideHelp', 'When set, wins over the derived weight.'),
+      visibleWhen: portImport,
     },
     {
       id: 'cargoDescription',
@@ -350,7 +524,8 @@ function useOrderFields(t: Translate, customerOptions: Array<{ value: string; la
       label: t('freight_operations.orders.form.fields.notes', 'Notes'),
       type: 'textarea',
     },
-  ], [customerOptions, t])
+    ]
+  }, [customerOptions, portOptions, t])
 }
 
 function useOrderGroups(t: Translate): CrudFormGroup[] {
@@ -359,7 +534,7 @@ function useOrderGroups(t: Translate): CrudFormGroup[] {
       id: 'customer',
       title: t('freight_operations.orders.form.groups.customer', 'Customer'),
       column: 1,
-      fields: ['customerId'],
+      fields: ['orderType', 'customerId'],
     },
     {
       id: 'cargo',
@@ -374,7 +549,12 @@ function useOrderGroups(t: Translate): CrudFormGroup[] {
       id: 'route',
       title: t('freight_operations.orders.form.groups.route', 'Route and schedule'),
       column: 1,
-      fields: ['pickupLocation', 'dropoffLocation', 'requestedPickupAt', 'requestedDeliveryAt', 'truckTypeRequired'],
+      fields: [
+        'blNumber', 'blIssueDate', 'importerName', 'shippingLine', 'vesselName', 'voyageNumber',
+        'countryOfOrigin', 'portOfLoadingId', 'portOfDischargeId', 'shipmentWeightKg',
+        'includeContainerTare', 'billableWeightOverrideKg',
+        'pickupLocation', 'dropoffLocation', 'requestedPickupAt', 'requestedDeliveryAt', 'truckTypeRequired',
+      ],
     },
     {
       id: 'pricing',
@@ -394,7 +574,8 @@ function useOrderGroups(t: Translate): CrudFormGroup[] {
 export function OrderCreateForm() {
   const t = useT()
   const { options: customerOptions, toSnapshot } = useCustomerOptions()
-  const fields = useOrderFields(t, customerOptions)
+  const { options: portOptions, byId: portsById } = usePortOptions()
+  const fields = useOrderFields(t, customerOptions, portOptions)
   const groups = useOrderGroups(t)
   const successRedirect = React.useMemo(
     () => withFlash(LIST_HREF, t('freight_operations.orders.form.flash.saved', 'Order saved.'), 'success'),
@@ -414,7 +595,7 @@ export function OrderCreateForm() {
       cancelHref={LIST_HREF}
       successRedirect={successRedirect}
       onSubmit={async (values) => {
-        await createCrud(RESOURCE, toOrderPayload(values, toSnapshot(values.customerId), t))
+        await createCrud(RESOURCE, toOrderPayload(values, toSnapshot(values.customerId), t, portsById))
       }}
     />
   )
@@ -423,7 +604,8 @@ export function OrderCreateForm() {
 export function OrderEditForm({ id }: { id: string }) {
   const t = useT()
   const { options: customerOptions, toSnapshot } = useCustomerOptions()
-  const fields = useOrderFields(t, customerOptions)
+  const { options: portOptions, byId: portsById } = usePortOptions()
+  const fields = useOrderFields(t, customerOptions, portOptions)
   const groups = useOrderGroups(t)
   const [initial, setInitial] = React.useState<OrderFormValues | null>(null)
   const [loading, setLoading] = React.useState(true)
@@ -499,7 +681,7 @@ export function OrderEditForm({ id }: { id: string }) {
       isLoading={loading}
       loadingMessage={t('freight_operations.orders.form.loading', 'Loading order…')}
       onSubmit={async (values) => {
-        await updateCrud(RESOURCE, { id, ...toOrderPayload(values, toSnapshot(values.customerId), t) })
+        await updateCrud(RESOURCE, { id, ...toOrderPayload(values, toSnapshot(values.customerId), t, portsById) })
       }}
       onDelete={async () => {
         await deleteCrud(RESOURCE, id)

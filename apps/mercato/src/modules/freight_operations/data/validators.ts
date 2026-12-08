@@ -5,8 +5,11 @@ import {
   BILLING_CYCLES,
   CARGO_UNITS,
   CHARGE_KINDS,
+  CONTAINER_SOURCES,
   DRIVER_INCENTIVE_TYPES,
+  ORDER_TYPES,
   PAYMENT_METHODS,
+  PORT_TYPES,
   RATE_BASES,
   TRIP_SOURCES,
   TRUCK_TYPES,
@@ -43,11 +46,66 @@ export const customerSnapshotSchema = z.object({
 
 export type CustomerSnapshot = z.infer<typeof customerSnapshotSchema>
 
+export const portSnapshotSchema = z
+  .object({
+    id: z.string().uuid(),
+    code: z.string().trim().min(1).max(20),
+    name: z.string().trim().min(1).max(200),
+    nameAr: z.string().trim().max(200).optional().nullable(),
+    countryCode: z.string().trim().length(2),
+  })
+  .passthrough()
+
+export type PortSnapshot = z.infer<typeof portSnapshotSchema>
+
+export const containerTypeSnapshotSchema = z
+  .object({
+    id: z.string().uuid(),
+    code: z.string().trim().min(1).max(20),
+    name: z.string().trim().min(1).max(200),
+    tareWeightKg: z.string().trim().max(30).optional().nullable(),
+  })
+  .passthrough()
+
+export type ContainerTypeSnapshot = z.infer<typeof containerTypeSnapshotSchema>
+
+export const carrierSnapshotSchema = z
+  .object({
+    id: z.string().uuid(),
+    code: z.string().trim().min(1).max(20),
+    name: z.string().trim().min(1).max(200),
+    apVendorId: z.string().uuid().optional().nullable(),
+  })
+  .passthrough()
+
+export type CarrierSnapshot = z.infer<typeof carrierSnapshotSchema>
+
+const countryCodeSchema = z
+  .string()
+  .trim()
+  .length(2)
+  .transform((value) => value.toUpperCase())
+
 const vatRateSchema = z.coerce.number().min(0).max(100)
 
 export const createOrderSchema = z.object({
   customerId: z.string().uuid(),
   customerSnapshot: customerSnapshotSchema,
+  orderType: z.enum(ORDER_TYPES).optional(),
+  blNumber: z.string().trim().max(100).optional().nullable(),
+  blIssueDate: dateOnlySchema.optional().nullable(),
+  importerName: z.string().trim().max(500).optional().nullable(),
+  shippingLine: z.string().trim().max(500).optional().nullable(),
+  vesselName: z.string().trim().max(500).optional().nullable(),
+  voyageNumber: z.string().trim().max(100).optional().nullable(),
+  countryOfOrigin: countryCodeSchema.optional().nullable(),
+  portOfLoadingId: z.string().uuid().optional().nullable(),
+  portOfLoadingSnapshot: portSnapshotSchema.optional().nullable(),
+  portOfDischargeId: z.string().uuid().optional().nullable(),
+  portOfDischargeSnapshot: portSnapshotSchema.optional().nullable(),
+  shipmentWeightKg: nonNegativeAmount.optional().nullable(),
+  includeContainerTare: z.boolean().optional(),
+  billableWeightOverrideKg: nonNegativeAmount.optional().nullable(),
   cargoDescription: z.string().trim().min(1).max(2000),
   cargoWeightKg: nonNegativeAmount.optional().nullable(),
   cargoVolumeM3: nonNegativeAmount.optional().nullable(),
@@ -89,6 +147,87 @@ export const assignOrderSchema = z.object({
   driverId: z.string().uuid(),
   transportTripId: z.string().uuid().optional().nullable(),
 })
+
+export const createPortSchema = z.object({
+  code: z.string().trim().min(1).max(20),
+  name: z.string().trim().min(1).max(200),
+  nameAr: z.string().trim().max(200).optional().nullable(),
+  countryCode: countryCodeSchema,
+  city: z.string().trim().max(200).optional().nullable(),
+  unLocode: z.string().trim().max(20).optional().nullable(),
+  portType: z.enum(PORT_TYPES).optional(),
+  isActive: z.boolean().optional(),
+  notes: z.string().trim().max(2000).optional().nullable(),
+})
+
+export const updatePortSchema = createPortSchema.partial().extend({
+  id: z.string().uuid(),
+})
+
+export type CreatePortInput = z.infer<typeof createPortSchema>
+export type UpdatePortInput = z.infer<typeof updatePortSchema>
+
+export const createContainerTypeSchema = z.object({
+  code: z.string().trim().min(1).max(20),
+  name: z.string().trim().min(1).max(200),
+  isoCode: z.string().trim().max(20).optional().nullable(),
+  teu: nonNegativeAmount.optional().nullable(),
+  tareWeightKg: nonNegativeAmount.optional(),
+  maxGrossWeightKg: nonNegativeAmount.optional().nullable(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.coerce.number().int().min(0).optional(),
+})
+
+export const updateContainerTypeSchema = createContainerTypeSchema.partial().extend({
+  id: z.string().uuid(),
+})
+
+export type CreateContainerTypeInput = z.infer<typeof createContainerTypeSchema>
+export type UpdateContainerTypeInput = z.infer<typeof updateContainerTypeSchema>
+
+export const createCarrierSchema = z.object({
+  code: z.string().trim().min(1).max(20),
+  name: z.string().trim().min(1).max(200),
+  nameAr: z.string().trim().max(200).optional().nullable(),
+  apVendorId: z.string().uuid().optional().nullable(),
+  apVendorSnapshot: z.record(z.string(), z.unknown()).optional().nullable(),
+  vatNumber: z.string().trim().max(50).optional().nullable(),
+  crNumber: z.string().trim().max(50).optional().nullable(),
+  contactName: z.string().trim().max(200).optional().nullable(),
+  phone: z.string().trim().max(50).optional().nullable(),
+  email: z.string().trim().email().max(320).optional().nullable(),
+  defaultExpenseAccountId: z.string().uuid().optional().nullable(),
+  isActive: z.boolean().optional(),
+  notes: z.string().trim().max(2000).optional().nullable(),
+})
+
+export const updateCarrierSchema = createCarrierSchema.partial().extend({
+  id: z.string().uuid(),
+})
+
+export type CreateCarrierInput = z.infer<typeof createCarrierSchema>
+export type UpdateCarrierInput = z.infer<typeof updateCarrierSchema>
+
+const orderContainerInputSchema = z.object({
+  containerTypeId: z.string().uuid().optional().nullable(),
+  containerTypeSnapshot: containerTypeSnapshotSchema.optional().nullable(),
+  containerNumber: z.string().trim().max(20).optional().nullable(),
+  sealNumber: z.string().trim().max(50).optional().nullable(),
+  tareWeightKg: nonNegativeAmount.optional().nullable(),
+  grossWeightKg: nonNegativeAmount.optional().nullable(),
+  payloadWeightKg: nonNegativeAmount.optional().nullable(),
+  source: z.enum(CONTAINER_SOURCES).optional(),
+  position: z.coerce.number().int().min(0).optional(),
+  notes: z.string().trim().max(2000).optional().nullable(),
+})
+
+export const setOrderContainersSchema = z.object({
+  id: z.string().uuid(),
+  containers: z.array(orderContainerInputSchema).max(200),
+})
+
+export type SetOrderContainersInput = z.infer<typeof setOrderContainersSchema>
+export type OrderContainerInput = z.infer<typeof orderContainerInputSchema>
 
 export const checklistTemplateItemSchema = z.object({
   key: z.string().trim().min(1).max(100),
@@ -611,12 +750,19 @@ export const freightSettingsStoredSchema = z.object({
   requirePodForBilling: z.boolean().optional(),
   autoCreateTripOnConfirm: z.boolean().optional(),
   orderNumberPrefix: z.string().trim().min(1).max(8).optional(),
+  portOrderNumberPrefix: z.string().trim().min(1).max(8).optional(),
+  movementNumberPrefix: z.string().trim().min(1).max(8).optional(),
   contractNumberPrefix: z.string().trim().min(1).max(8).optional(),
   tripNumberPrefix: z.string().trim().min(1).max(8).optional(),
   abstractNumberPrefix: z.string().trim().min(1).max(8).optional(),
   deliveryNoteNumberPrefix: z.string().trim().min(1).max(8).optional(),
   adjustmentNoteNumberPrefix: z.string().trim().min(1).max(8).optional(),
   receiptNumberPrefix: z.string().trim().min(1).max(8).optional(),
+  autoIncludeContainerTare: z.boolean().optional(),
+  requirePodForClose: z.boolean().optional(),
+  closeAutoPostGl: z.boolean().optional(),
+  commissionHrSyncEnabled: z.boolean().optional(),
+  expenseAccountCodes: z.record(z.string(), z.string()).optional(),
 })
 
 export const freightSettingsInputSchema = freightSettingsStoredSchema

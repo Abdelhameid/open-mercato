@@ -256,6 +256,128 @@ export function customerNameOf(snapshot: unknown, fallback = '—'): string {
   return typeof value === 'string' && value.trim().length ? value : fallback
 }
 
+export type FreightPortOption = {
+  id: string
+  code: string
+  name: string
+  nameAr: string | null
+  countryCode: string
+}
+
+export type FreightContainerTypeOption = {
+  id: string
+  code: string
+  name: string
+  tareWeightKg: string | null
+}
+
+export type FreightCarrierOption = {
+  id: string
+  code: string
+  name: string
+  apVendorId: string | null
+  apVendorSnapshot: Record<string, unknown> | null
+}
+
+const EMPTY_PORTS: FreightPortOption[] = []
+const EMPTY_CONTAINER_TYPES: FreightContainerTypeOption[] = []
+const EMPTY_CARRIERS: FreightCarrierOption[] = []
+
+export function usePortOptions() {
+  const scopeVersion = useOrganizationScopeVersion()
+  const query = useQuery({
+    queryKey: ['freight-port-options', scopeVersion],
+    queryFn: async (): Promise<FreightPortOption[]> => {
+      const call = await apiCall<{ items?: Array<Record<string, unknown>> }>(
+        '/api/freight_operations/ports?isActive=true&pageSize=100&sortField=name&sortDir=asc',
+      )
+      return (call.result?.items ?? []).flatMap((raw) => {
+        const id = readString(raw.id)
+        if (!id) return []
+        return [{
+          id,
+          code: readString(raw.code) ?? id,
+          name: readString(raw.name) ?? id,
+          nameAr: readString(raw.name_ar),
+          countryCode: readString(raw.country_code) ?? '',
+        }]
+      })
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+  const ports = query.data ?? EMPTY_PORTS
+  const byId = React.useMemo(() => new Map(ports.map((port) => [port.id, port])), [ports])
+  const options = React.useMemo(
+    () => ports.map((port) => ({ value: port.id, label: `${port.code} · ${port.name}` })),
+    [ports],
+  )
+  return { ports, byId, options, isLoading: query.isLoading }
+}
+
+export function useContainerTypeOptions() {
+  const scopeVersion = useOrganizationScopeVersion()
+  const query = useQuery({
+    queryKey: ['freight-container-type-options', scopeVersion],
+    queryFn: async (): Promise<FreightContainerTypeOption[]> => {
+      const call = await apiCall<{ items?: Array<Record<string, unknown>> }>(
+        '/api/freight_operations/container-types?isActive=true&pageSize=100&sortField=sortOrder&sortDir=asc',
+      )
+      return (call.result?.items ?? []).flatMap((raw) => {
+        const id = readString(raw.id)
+        if (!id) return []
+        return [{
+          id,
+          code: readString(raw.code) ?? id,
+          name: readString(raw.name) ?? id,
+          tareWeightKg: readString(raw.tare_weight_kg),
+        }]
+      })
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+  const types = query.data ?? EMPTY_CONTAINER_TYPES
+  const byId = React.useMemo(() => new Map(types.map((type) => [type.id, type])), [types])
+  const options = React.useMemo(
+    () => types.map((type) => ({
+      value: type.id,
+      label: `${type.code} · ${type.name}${type.tareWeightKg ? ` (${type.tareWeightKg} kg)` : ''}`,
+    })),
+    [types],
+  )
+  return { types, byId, options, isLoading: query.isLoading }
+}
+
+export function useCarrierOptions() {
+  const scopeVersion = useOrganizationScopeVersion()
+  const query = useQuery({
+    queryKey: ['freight-carrier-options', scopeVersion],
+    queryFn: async (): Promise<FreightCarrierOption[]> => {
+      const call = await apiCall<{ items?: Array<Record<string, unknown>> }>(
+        '/api/freight_operations/carriers?isActive=true&pageSize=100&sortField=name&sortDir=asc',
+      )
+      return (call.result?.items ?? []).flatMap((raw) => {
+        const id = readString(raw.id)
+        if (!id) return []
+        return [{
+          id,
+          code: readString(raw.code) ?? id,
+          name: readString(raw.name) ?? id,
+          apVendorId: readString(raw.ap_vendor_id),
+          apVendorSnapshot: (raw.ap_vendor_snapshot as Record<string, unknown> | null | undefined) ?? null,
+        }]
+      })
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+  const carriers = query.data ?? EMPTY_CARRIERS
+  const byId = React.useMemo(() => new Map(carriers.map((carrier) => [carrier.id, carrier])), [carriers])
+  const options = React.useMemo(
+    () => carriers.map((carrier) => ({ value: carrier.id, label: `${carrier.code} · ${carrier.name}` })),
+    [carriers],
+  )
+  return { carriers, byId, options, isLoading: query.isLoading }
+}
+
 /**
  * Money on every freight surface renders as Western-digit plain decimals
  * (ZATCA requires plain decimals on documents, and the KSA numeral policy keeps

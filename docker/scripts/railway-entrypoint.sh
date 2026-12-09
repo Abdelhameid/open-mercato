@@ -6,6 +6,18 @@ set -e
 # Uses /app/apps/mercato/storage (mounted volume) for both
 # file attachments and the init marker to avoid needing two volumes.
 
+# A configured REDIS_URL means shared infrastructure is available, but the
+# strategy defaults are per-process (memory/memory/local): RBAC caches go stale
+# between the web and worker processes, rate limits are not shared, and local
+# queue jobs are lost on redeploy. Opt into the shared strategies only when
+# Redis is actually present, so a deploy without it still boots.
+if [ -n "${REDIS_URL:-}" ]; then
+  export CACHE_STRATEGY="${CACHE_STRATEGY:-redis}"
+  export RATE_LIMIT_STRATEGY="${RATE_LIMIT_STRATEGY:-redis}"
+  export QUEUE_STRATEGY="${QUEUE_STRATEGY:-async}"
+  export NEXT_PUBLIC_QUEUE_STRATEGY="${NEXT_PUBLIC_QUEUE_STRATEGY:-async}"
+fi
+
 STORAGE_DIR="/app/apps/mercato/storage"
 MARKER_FILE="${STORAGE_DIR}/.initialized"
 

@@ -167,7 +167,13 @@ export class CustomEntity {
 
 // Storage for custom entity records (JSONB document store)
 @Entity({ tableName: 'custom_entities_storage' })
-@Index({ name: 'custom_entities_storage_unique_idx', properties: ['entityType', 'entityId', 'organizationId'], options: { unique: true } })
+// `expression`, not `options: { unique: true }` — the options form emits a plain index,
+// but the record upsert relies on ON CONFLICT against this key.
+@Index({
+  name: 'custom_entities_storage_unique_idx',
+  expression:
+    'create unique index "custom_entities_storage_unique_idx" on "custom_entities_storage" ("entity_type", "entity_id", "organization_id")',
+})
 export class CustomEntityStorage {
   @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
   id!: string

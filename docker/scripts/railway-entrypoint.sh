@@ -22,6 +22,15 @@ STORAGE_DIR="/app/apps/mercato/storage"
 MARKER_FILE="${STORAGE_DIR}/.initialized"
 
 sudo chown -R omuser:omuser "${STORAGE_DIR}"
-INIT_MARKER_FILE="${MARKER_FILE}" INIT_COMMAND="yarn mercato init" sh /app/docker/scripts/init-or-migrate.sh
+
+# One-time database wipe: set OM_FORCE_REINSTALL=true, deploy once, then DELETE the variable.
+# It drops all data and re-seeds the superadmin from OM_INIT_SUPERADMIN_*.
+INIT_COMMAND="yarn mercato init"
+if [ "${OM_FORCE_REINSTALL:-}" = "true" ]; then
+  echo "OM_FORCE_REINSTALL=true: wiping the database and re-initializing. Remove this variable after this deploy."
+  INIT_COMMAND="yarn mercato init --reinstall"
+  rm -f "${MARKER_FILE}"
+fi
+INIT_MARKER_FILE="${MARKER_FILE}" INIT_COMMAND="${INIT_COMMAND}" sh /app/docker/scripts/init-or-migrate.sh
 
 exec yarn start

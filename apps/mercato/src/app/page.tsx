@@ -1,11 +1,9 @@
-import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getAuthFromCookies } from '@open-mercato/shared/lib/auth/server'
 import { isAutoLoginEnabled } from '@open-mercato/core/modules/auth/lib/autologin'
 
-// The home route is a pure router: it never renders. Unless the visitor has
-// dismissed the start page, it sends them there; otherwise into the app
-// (backend when authenticated, login otherwise).
+// The home route is a pure router: it never renders. It sends authenticated
+// visitors to the backend and everyone else to the login screen.
 export default async function Home() {
   const auth = await getAuthFromCookies()
 
@@ -16,13 +14,6 @@ export default async function Home() {
   // credentials are invalid, so a misconfigured demo can never loop.
   if (!auth && isAutoLoginEnabled()) {
     redirect('/api/auth/autologin')
-  }
-
-  const cookieStore = await cookies()
-  const startPageDismissed = cookieStore.get('start_page_dismissed')?.value === '1'
-
-  if (!startPageDismissed) {
-    redirect('/start')
   }
 
   redirect(auth ? '/backend' : '/login')

@@ -534,6 +534,7 @@
   "auth.email.resetPassword.preview": "إعادة تعيين كلمة المرور",
   "auth.email.resetPassword.subject": "إعادة تعيين كلمة المرور",
   "auth.email.resetPassword.title": "إعادة تعيين كلمة المرور",
+  "auth.login.brandLogoAlt": "شعار {brand}",
   "auth.login.brandName": "Open Mercato",
   "auth.login.errors.generic": "حدث خطأ. يرجى المحاولة مرة أخرى.",
   "auth.login.errors.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة",

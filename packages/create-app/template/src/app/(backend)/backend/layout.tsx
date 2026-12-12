@@ -13,6 +13,7 @@ import { parseBooleanWithDefault } from '@open-mercato/shared/lib/boolean'
 import { PageInjectionBoundary } from '@open-mercato/ui/backend/injection/PageInjectionBoundary'
 import { DemoFeedbackWidget } from '@/components/DemoFeedbackWidget'
 import { BackendHeaderChrome } from '@/components/BackendHeaderChrome'
+import { resolveAppIconUrl, resolveAppName } from '@/lib/appBranding'
 
 function collectStaticSettingsPathPrefixes(): string[] {
   const prefixes = new Set<string>()
@@ -94,7 +95,7 @@ export default async function BackendLayout({
     grantedFeatures,
     unrestricted: auth?.isSuperAdmin === true,
   })
-  const baseProductName = translate('appShell.productName', 'Open Mercato')
+  const baseProductName = resolveAppName(translate('appShell.productName', 'Open Mercato'))
   const productName = deployEnv && deployEnv !== 'local'
     ? `${baseProductName} (${deployEnv.charAt(0).toUpperCase() + deployEnv.slice(1)})`
     : baseProductName
@@ -110,6 +111,7 @@ export default async function BackendLayout({
     <I18nProvider locale={locale} dict={dict} localeLocked={resolveForcedLocale(process.env) !== null} supportedLocales={supportedLocales}>
       <AppShell
         productName={productName}
+        logo={{ src: resolveAppIconUrl(), alt: productName }}
         email={auth?.email}
         canManageUpgradeActions={canManageUpgradeActions}
         groups={[]}

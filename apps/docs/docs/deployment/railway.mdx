@@ -243,6 +243,7 @@ Values are merged from Railway service references, generated secrets, static pro
 | `NEXT_TELEMETRY_DISABLED` | Set to `1`. |
 | `NEXT_PUBLIC_APP_URL` | Derived from the provisioned Railway or custom domain. |
 | `APP_URL` | Server-side mirror of the deployed app URL. |
+| `APP_NAME` / `APP_ICON_URL` | Optional branding values loaded from the env file and forwarded to the app when present. |
 | `OM_AI_PROVIDER` | Loaded from the env file; defaults to `openai`. |
 | `OM_AI_MODEL` | Loaded from the env file; defaults to `gpt-5-mini`. |
 | AI provider API keys | Passed through when present. Missing AI keys do not block deployment. |

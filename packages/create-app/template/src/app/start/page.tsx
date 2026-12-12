@@ -17,6 +17,7 @@ import type { EntityManager } from '@mikro-orm/postgresql'
 import { User } from '@open-mercato/core/modules/auth/data/entities'
 import { Tenant, Organization } from '@open-mercato/core/modules/directory/data/entities'
 import { buildHomeQuickLinks } from '@/lib/homeQuickLinks'
+import { resolveAppIconUrl, resolveAppName } from '@/lib/appBranding'
 import { Fragment } from 'react'
 
 // Every other route that builds a request container bootstraps first, and this page needs it
@@ -61,6 +62,8 @@ for (const route of apiRouteMetadata) {
 
 export default async function StartPage() {
   const { t } = await resolveTranslations()
+  const appName = resolveAppName(t('app.page.title', 'Open Mercato'))
+  const appIconUrl = resolveAppIconUrl()
   const quickLinks = buildHomeQuickLinks(modules)
 
   // The checkbox reflects whether this start page is the default landing (the
@@ -94,14 +97,15 @@ export default async function StartPage() {
     <main className="min-h-svh w-full p-8 flex flex-col gap-8">
       <header className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
         <Image
-          src="/open-mercato.svg"
-          alt={t('app.page.logoAlt', 'Open Mercato')}
+          src={appIconUrl}
+          alt={appName}
           width={40}
           height={40}
           priority
+          unoptimized={Boolean(process.env.APP_ICON_URL?.trim())}
         />
         <div className="flex-1">
-          <h1 className="text-3xl font-semibold tracking-tight">{t('app.page.title', 'Open Mercato')}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{appName}</h1>
           <p className="text-sm text-muted-foreground">{t('app.page.subtitle', 'AI‑supportive, modular ERP foundation for product & service companies')}</p>
         </div>
       </header>

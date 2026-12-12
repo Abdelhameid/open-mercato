@@ -69,9 +69,11 @@ sends the record's `updatedAt` as the expected-version header.
 ### PWA shell
 
 - `/backend/driver` is a mobile-first page (`max-w-lg`), large touch targets, a fixed SOS bar.
-- A client bootstrap injects `/driver.webmanifest` and registers `/driver-sw.js`; the service
-  worker is install/activate-only (no offline caching yet), which is enough for an installable
-  shell.
+- A client bootstrap injects `/api/freight_operations/driver/manifest` and registers `/driver-sw.js`;
+  the service worker is install/activate-only (no offline caching yet), which is enough for an
+  installable shell. The manifest is generated per request so the installed app is named after the
+  signed-in organization and uses its logo; anonymous requests get the `APP_NAME`/`APP_ICON_URL`
+  fallback (see [`2026-12-12-app-branding-configuration.md`](./2026-12-12-app-branding-configuration.md)).
 - The page is guarded by `requireAuth` + `freight.driver_app`.
 
 ## Architecture
@@ -96,7 +98,9 @@ sends the record's `updatedAt` as the expected-version header.
 
 - `GET /api/freight_operations/driver/work` — assigned orders/trips + open break.
 - `POST /api/freight_operations/driver/actions` — driver action union.
-- Both require the staff session and `freight.driver_app`.
+- `GET /api/freight_operations/driver/manifest` — installable PWA manifest, branded by the
+  signed-in organization (public; anonymous requests get the app-level fallback).
+- The driver work/action endpoints require the staff session and `freight.driver_app`.
 - Existing staff order/trip endpoints remain unchanged.
 
 ## UI
@@ -144,3 +148,7 @@ sends the record's `updatedAt` as the expected-version header.
   per-item attachments, a POD photo/document and a canvas signature, and the deliver
   command records a snapshotted checklist run. See
   [`2026-11-25-driver-checklist-and-pod-capture.md`](./2026-11-25-driver-checklist-and-pod-capture.md).
+- **2026-12-12** — The static `/driver.webmanifest` asset was replaced by
+  `GET /api/freight_operations/driver/manifest`, which names the installed app after the
+  signed-in organization and uses its logo, falling back to `APP_NAME`/`APP_ICON_URL`.
+  `TC-FREIGHT-034` covers the anonymous, authenticated and workspace-link paths.

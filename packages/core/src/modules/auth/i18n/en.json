@@ -534,6 +534,7 @@
   "auth.email.resetPassword.preview": "Reset your password",
   "auth.email.resetPassword.subject": "Reset your password",
   "auth.email.resetPassword.title": "Reset your password",
+  "auth.login.brandLogoAlt": "{brand} logo",
   "auth.login.brandName": "Open Mercato",
   "auth.login.errors.generic": "An error occurred. Please try again.",
   "auth.login.errors.invalidCredentials": "Invalid email or password",

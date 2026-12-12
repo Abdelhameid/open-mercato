@@ -28,6 +28,17 @@ jest.mock('@/components/AppProviders', () => ({
     React.createElement('app-providers', { ...props }, children),
 }))
 
+jest.mock('@/lib/appBranding.server', () => ({
+  resolveCurrentOrganizationBranding: jest.fn(async () => null),
+}))
+
+jest.mock('@/lib/metadata', () => ({
+  resolveLocalizedAppMetadata: jest.fn(async () => ({
+    title: 'Open Mercato',
+    description: 'AI-supportive, modular ERP foundation for product & service companies',
+  })),
+}))
+
 function findElementByType(node: ReactNode, targetType: unknown): ReactElement | null {
   if (!node || typeof node !== 'object') {
     return null
@@ -55,6 +66,8 @@ function findElementByType(node: ReactNode, targetType: unknown): ReactElement |
 describe('RootLayout', () => {
   const originalDemoMode = process.env.DEMO_MODE
   const originalIntegrationFlag = process.env.OM_INTEGRATION_TEST
+  const originalAppName = process.env.APP_NAME
+  const originalAppIconUrl = process.env.APP_ICON_URL
 
   afterEach(() => {
     if (originalDemoMode === undefined) {
@@ -67,6 +80,18 @@ describe('RootLayout', () => {
       delete process.env.OM_INTEGRATION_TEST
     } else {
       process.env.OM_INTEGRATION_TEST = originalIntegrationFlag
+    }
+
+    if (originalAppName === undefined) {
+      delete process.env.APP_NAME
+    } else {
+      process.env.APP_NAME = originalAppName
+    }
+
+    if (originalAppIconUrl === undefined) {
+      delete process.env.APP_ICON_URL
+    } else {
+      process.env.APP_ICON_URL = originalAppIconUrl
     }
 
     jest.resetModules()
@@ -137,5 +162,26 @@ describe('RootLayout', () => {
 
     expect(html?.props.dir).toBe('rtl')
     expect(appProviders?.props.direction).toBe('rtl')
+  })
+
+  it('uses the signed-in organization logo as the favicon', async () => {
+    const branding = await import('@/lib/appBranding.server')
+    ;(branding.resolveCurrentOrganizationBranding as jest.Mock).mockResolvedValueOnce({
+      logoUrl: 'https://cdn.example.com/organization-logo.png',
+    })
+
+    const { generateMetadata } = await import('../layout')
+    const metadata = await generateMetadata()
+
+    expect(metadata.icons).toEqual({ icon: 'https://cdn.example.com/organization-logo.png' })
+  })
+
+  it('falls back to APP_ICON_URL when no organization logo is available', async () => {
+    process.env.APP_ICON_URL = 'https://cdn.example.com/fallback-icon.png'
+
+    const { generateMetadata } = await import('../layout')
+    const metadata = await generateMetadata()
+
+    expect(metadata.icons).toEqual({ icon: 'https://cdn.example.com/fallback-icon.png' })
   })
 })

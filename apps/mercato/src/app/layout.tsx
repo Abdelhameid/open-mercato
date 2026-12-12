@@ -2,6 +2,9 @@ import type { Metadata } from 'next'
 import './globals.css'
 import '@/lib/i18n/register-dictionary-loader'
 import { AppProviders } from '@/components/AppProviders'
+import { isSafeIconUrl, resolveAppIconUrl, resolveAppName } from '@/lib/appBranding'
+import { resolveCurrentOrganizationBranding } from '@/lib/appBranding.server'
+import { resolveLocalizedAppMetadata } from '@/lib/metadata'
 
 import { THEME_INIT_SCRIPT } from '@open-mercato/ui/theme/theme-init-script'
 import { detectLocale, loadDictionary, resolveSupportedLocalesForRequest } from '@open-mercato/shared/lib/i18n/server'
@@ -11,12 +14,19 @@ import { resolveDevRuntimeLayoutConfig } from '@open-mercato/shared/lib/dev-runt
 import { DevRuntimeDiagnosticsBanner } from '@open-mercato/ui/backend/dev/DevRuntimeDiagnosticsBanner'
 import { DevRuntimeReporter } from '@open-mercato/ui/backend/dev/DevRuntimeReporter'
 
-export const metadata: Metadata = {
-  title: 'Open Mercato',
-  description: 'AI-supportive, modular ERP foundation for product & service companies',
-  icons: {
-    icon: '/open-mercato.svg',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const [appMetadata, organizationBranding] = await Promise.all([
+    resolveLocalizedAppMetadata(),
+    resolveCurrentOrganizationBranding(),
+  ])
+  const organizationIcon = organizationBranding?.logoUrl
+  return {
+    ...appMetadata,
+    applicationName: resolveAppName(),
+    icons: {
+      icon: isSafeIconUrl(organizationIcon) ? organizationIcon : resolveAppIconUrl(),
+    },
+  }
 }
 
 export default async function RootLayout({

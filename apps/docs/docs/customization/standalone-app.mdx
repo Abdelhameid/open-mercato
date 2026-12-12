@@ -482,6 +482,8 @@ The `.env.example` file documents all available variables. Key sections:
 | `CACHE_STRATEGY` | No | `memory`, `sqlite`, `redis`, or `jsonfile`. Defaults to `memory`. |
 | `QUEUE_STRATEGY` | No | `local` or `async`. Use `async` with Redis for production. |
 | `APP_URL` | No | Public URL, used in emails and onboarding. |
+| `APP_NAME` | No | Product name shown in the browser title, app shell and login/start pages. Defaults to `Open Mercato`. |
+| `APP_ICON_URL` | No | Fallback icon (a same-origin path or `https://` URL) used when the signed-in organization has no logo. Defaults to `/open-mercato.svg`. |
 
 ## Docker services
 

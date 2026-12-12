@@ -111,7 +111,7 @@ function DriverPwaBootstrap() {
   React.useEffect(() => {
     const link = document.createElement('link')
     link.rel = 'manifest'
-    link.href = '/driver.webmanifest'
+    link.href = '/api/freight_operations/driver/manifest'
     document.head.appendChild(link)
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/driver-sw.js').catch(() => undefined)

@@ -534,6 +534,7 @@
   "auth.email.resetPassword.preview": "Restablecer tu contraseña",
   "auth.email.resetPassword.subject": "Restablecer tu contraseña",
   "auth.email.resetPassword.title": "Restablecer tu contraseña",
+  "auth.login.brandLogoAlt": "Logotipo de {brand}",
   "auth.login.brandName": "Open Mercato",
   "auth.login.errors.generic": "Se produjo un error. Inténtalo de nuevo.",
   "auth.login.errors.invalidCredentials": "Correo electrónico o contraseña no válidos",

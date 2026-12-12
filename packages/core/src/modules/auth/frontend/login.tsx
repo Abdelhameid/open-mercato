@@ -93,7 +93,13 @@ function emitLoginResponseEvent(detail: LoginResponseEventDetail) {
   window.dispatchEvent(new CustomEvent('om:auth:login-response', { detail }))
 }
 
-export default function LoginPage() {
+export type LoginPageProps = {
+  brandName?: string
+  logoUrl?: string
+  logoAlt?: string
+}
+
+export default function LoginPage({ brandName, logoUrl, logoAlt }: LoginPageProps = {}) {
   const t = useT()
   const translate = useCallback(
     (key: string, fallback: string, params?: Record<string, string | number>) =>
@@ -347,13 +353,24 @@ export default function LoginPage() {
   }), [email, tenantId, searchParams])
 
   const formReady = clientReady && !authOverridePending
+  const resolvedBrandName = brandName?.trim() || translate('auth.login.brandName', 'Open Mercato')
+  const resolvedLogoUrl = logoUrl?.trim() || '/open-mercato.svg'
+  const resolvedLogoAlt = logoAlt?.trim()
+    || translate('auth.login.brandLogoAlt', '{brand} logo', { brand: resolvedBrandName })
 
   return (
     <div className="min-h-svh flex items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="flex flex-col items-center gap-4 text-center p-10">
-          <Image alt={translate('auth.login.logoAlt', 'Open Mercato logo')} src="/open-mercato.svg" width={150} height={150} priority />
-          <h1 className="text-2xl font-semibold">{translate('auth.login.brandName', 'Open Mercato')}</h1>
+          <Image
+            alt={resolvedLogoAlt}
+            src={resolvedLogoUrl}
+            width={150}
+            height={150}
+            priority
+            unoptimized={Boolean(logoUrl?.trim())}
+          />
+          <h1 className="text-2xl font-semibold">{resolvedBrandName}</h1>
           <CardDescription>{translate('auth.login.subtitle', 'Access your workspace')}</CardDescription>
         </CardHeader>
         <CardContent>

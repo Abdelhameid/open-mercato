@@ -9,7 +9,7 @@
  * not re-trigger the auth probe.
  */
 import * as React from 'react'
-import { act, render, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import LoginPage from '../frontend/login'
 
 const mockTranslate = (_key: string, fallback?: string, params?: Record<string, string | number>) => {
@@ -36,7 +36,9 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: (props: Record<string, unknown>) => <img alt={String(props.alt ?? '')} />,
+  default: (props: Record<string, unknown>) => (
+    <img alt={String(props.alt ?? '')} src={String(props.src ?? '')} />
+  ),
 }))
 
 jest.mock('next/link', () => ({
@@ -146,5 +148,30 @@ describe('LoginPage — session probe opts out of the session-expired redirect',
       'x-om-unauthorized-redirect': '0',
       'x-om-forbidden-redirect': '0',
     })
+  })
+})
+
+describe('LoginPage — branding props', () => {
+  it('renders the configured brand name and logo', async () => {
+    await act(async () => {
+      render(
+        <LoginPage
+          brandName="Aya ERP"
+          logoUrl="https://cdn.example.com/aya.png"
+        />,
+      )
+    })
+
+    expect(screen.getByRole('heading', { name: 'Aya ERP' })).toBeTruthy()
+    expect(screen.getByAltText('Aya ERP logo').getAttribute('src')).toBe('https://cdn.example.com/aya.png')
+  })
+
+  it('keeps the default brand name and logo when no props are supplied', async () => {
+    await act(async () => {
+      render(<LoginPage />)
+    })
+
+    expect(screen.getByRole('heading', { name: 'Open Mercato' })).toBeTruthy()
+    expect(screen.getByAltText('Open Mercato logo').getAttribute('src')).toBe('/open-mercato.svg')
   })
 })

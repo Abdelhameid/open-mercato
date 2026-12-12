@@ -12,6 +12,7 @@ import {
 } from '@open-mercato/ai-assistant/modules/ai_assistant/lib/attachment-parts'
 import type { AiChatRequestContext } from '@open-mercato/ai-assistant/modules/ai_assistant/lib/attachment-bridge-types'
 import { createLogger } from '@open-mercato/shared/lib/logger'
+import { buildExtractionModelMessages } from './messages'
 import { buildExtractionPrompt } from './prompts'
 import {
   extractionSchemaForKind,
@@ -22,6 +23,10 @@ import {
 const logger = createLogger('freight_operations')
 const MODULE_ID = 'freight_operations'
 const AI_TIMEOUT_MS = 30_000
+// Matches the upload route's 10 MB document limit. The shared helper defaults to
+// 4 MB to stay safe across providers; freight B/L and invoice PDFs routinely
+// exceed that, and the extraction providers accept inline documents above it.
+const MAX_INLINE_ATTACHMENT_BYTES = 10 * 1024 * 1024
 
 type GenerateObjectModel = Parameters<typeof generateObject>[0]['model']
 type GenerateObjectMessages = NonNullable<Parameters<typeof generateObject>[0]['messages']>
@@ -97,15 +102,20 @@ async function buildAttachmentMessages(input: {
     authContext: input.authContext,
     acceptedMediaTypes: ['image', 'pdf'],
     container: input.container,
+    maxInlineBytes: MAX_INLINE_ATTACHMENT_BYTES,
   })
   const fileParts = attachmentPartsToUiFileParts(parts)
   if (fileParts.length === 0) {
-    throw new FreightExtractionUnavailableError('[internal] freight extraction attachment content unavailable')
+    const reason = parts.length > 0
+      ? 'the file exceeds the 10 MB inline limit or could not be read from storage'
+      : 'no readable attachment matched the caller scope'
+    throw new FreightExtractionUnavailableError(`[internal] freight extraction attachment content unavailable: ${reason}`)
   }
-  return [{
-    role: 'user',
-    content: [{ type: 'text', text: input.prompt }, ...fileParts],
-  }] as GenerateObjectMessages
+  return buildExtractionModelMessages({
+    prompt: input.prompt,
+    attachmentId: input.attachmentId,
+    fileParts,
+  })
 }
 
 export async function extractDocumentFacts(input: {

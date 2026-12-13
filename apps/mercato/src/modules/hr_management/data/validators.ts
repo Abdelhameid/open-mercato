@@ -3,6 +3,9 @@ import {
   IDENTITY_TYPES,
   EMPLOYMENT_TYPES,
   EMPLOYEE_STATUSES,
+  GENDERS,
+  MARITAL_STATUSES,
+  PAYROLL_CYCLES,
   ATTENDANCE_STATUSES,
   LEAVE_TYPES,
   LEAVE_REQUEST_STATUSES,
@@ -16,6 +19,12 @@ import {
 
 const dateInput = z.string().min(1).or(z.date())
 const dateTimeInput = z.string().datetime().or(z.date())
+
+// Saudi national IDs and Iqamas are ten digits; letters and separators never appear on the card.
+const nationalIdInput = z
+  .string()
+  .trim()
+  .regex(/^\d{10}$/, 'National ID must be exactly 10 digits.')
 
 export const createDepartmentSchema = z.object({
   name: z.string().min(1),
@@ -37,9 +46,17 @@ export const createEmployeeSchema = z.object({
   employeeNumber: z.string().min(1),
   firstName: z.string().min(1),
   lastName: z.string().min(1),
+  nameAr: z.string().trim().max(200).optional().nullable(),
   identityType: z.enum(IDENTITY_TYPES).optional(),
-  nationalId: z.string().min(1),
+  nationalId: nationalIdInput,
   nationalIdExpiry: dateInput.optional().nullable(),
+  nationality: z.string().trim().max(100).optional().nullable(),
+  dateOfBirth: dateInput.optional().nullable(),
+  gender: z.enum(GENDERS).optional().nullable(),
+  maritalStatus: z.enum(MARITAL_STATUSES).optional().nullable(),
+  passportNumber: z.string().trim().max(50).optional().nullable(),
+  passportExpiry: dateInput.optional().nullable(),
+  gosiRegistrationNumber: z.string().trim().max(50).optional().nullable(),
   departmentId: z.string().uuid().optional().nullable(),
   managerEmployeeId: z.string().uuid().optional().nullable(),
   jobTitle: z.string().min(1),
@@ -47,9 +64,15 @@ export const createEmployeeSchema = z.object({
   status: z.enum(EMPLOYEE_STATUSES).optional(),
   hireDate: dateInput,
   terminationDate: dateInput.optional().nullable(),
+  probationEndDate: dateInput.optional().nullable(),
+  contractEndDate: dateInput.optional().nullable(),
   email: z.string().email().optional().nullable(),
   phone: z.string().trim().min(1).optional().nullable(),
+  address: z.string().trim().max(500).optional().nullable(),
+  bankName: z.string().trim().max(200).optional().nullable(),
   bankIban: z.string().trim().max(34).optional().nullable(),
+  salaryNote: z.string().trim().max(2000).optional().nullable(),
+  payrollCycle: z.enum(PAYROLL_CYCLES).optional(),
   userId: z.string().uuid().optional().nullable(),
 })
 
@@ -89,7 +112,7 @@ export const createDriverRosterSchema = z.object({
   employeeId: z.string().uuid().optional().nullable(),
   userId: z.string().uuid().optional().nullable(),
   fullName: z.string().min(1),
-  nationalId: z.string().min(1),
+  nationalId: nationalIdInput,
   licenseNumber: z.string().min(1),
   licenseExpiry: dateInput,
   phone: z.string().min(1),

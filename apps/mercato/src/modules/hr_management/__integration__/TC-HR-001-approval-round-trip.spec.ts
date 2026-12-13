@@ -92,7 +92,7 @@ test.describe('TC-HR-001: HR approvals', () => {
         employeeNumber: `TCHR001-${suffix}`,
         firstName: 'TC',
         lastName: `HR001 ${suffix}`,
-        nationalId: `10000000${suffix.slice(-4)}`,
+        nationalId: `100${suffix.replace(/\D/g, '').slice(-7)}`,
         departmentId: created.departmentId,
         jobTitle: 'Driver',
         hireDate: '2026-01-05',

@@ -146,14 +146,31 @@ registerCrudCommands({
     hireDate: toDate(input.hireDate),
     ...(optionalDate(input.nationalIdExpiry) ? { nationalIdExpiry: optionalDate(input.nationalIdExpiry) } : {}),
     ...(optionalDate(input.terminationDate) ? { terminationDate: optionalDate(input.terminationDate) } : {}),
+    ...(optionalDate(input.dateOfBirth) ? { dateOfBirth: optionalDate(input.dateOfBirth) } : {}),
+    ...(optionalDate(input.passportExpiry) ? { passportExpiry: optionalDate(input.passportExpiry) } : {}),
+    ...(optionalDate(input.probationEndDate) ? { probationEndDate: optionalDate(input.probationEndDate) } : {}),
+    ...(optionalDate(input.contractEndDate) ? { contractEndDate: optionalDate(input.contractEndDate) } : {}),
   }),
   toUpdateData: (input) => {
-    const { nationalIdExpiry, hireDate, terminationDate, ...patch } = patched(input)
+    const {
+      nationalIdExpiry,
+      hireDate,
+      terminationDate,
+      dateOfBirth,
+      passportExpiry,
+      probationEndDate,
+      contractEndDate,
+      ...patch
+    } = patched(input)
     return {
       ...patch,
       ...(nationalIdExpiry === undefined ? {} : { nationalIdExpiry: optionalDate(nationalIdExpiry) ?? null }),
       ...(hireDate === undefined ? {} : { hireDate: toDate(hireDate) }),
       ...(terminationDate === undefined ? {} : { terminationDate: optionalDate(terminationDate) ?? null }),
+      ...(dateOfBirth === undefined ? {} : { dateOfBirth: optionalDate(dateOfBirth) ?? null }),
+      ...(passportExpiry === undefined ? {} : { passportExpiry: optionalDate(passportExpiry) ?? null }),
+      ...(probationEndDate === undefined ? {} : { probationEndDate: optionalDate(probationEndDate) ?? null }),
+      ...(contractEndDate === undefined ? {} : { contractEndDate: optionalDate(contractEndDate) ?? null }),
     }
   },
   events: hrEmployeeEvents,

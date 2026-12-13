@@ -82,7 +82,7 @@ test.describe('TC-FLEET-001: vehicle custody', () => {
         employeeNumber: `TCFLEET001-${suffix}`,
         firstName: 'TC',
         lastName: `Fleet001 ${suffix}`,
-        nationalId: `20000000${suffix.slice(-4)}`,
+        nationalId: `200${suffix.replace(/\D/g, '').slice(-7)}`,
         jobTitle: 'Driver',
         hireDate: '2026-01-05',
         status: 'active',

@@ -139,7 +139,7 @@ export async function createTransportDriverFixture(
   const suffix = uniqueFreightSuffix();
   return createFreightEntity(request, token, '/api/transport_operations/drivers', {
     fullName: `QA driver ${suffix}`,
-    nationalId: `QAFR-${suffix}`,
+    nationalId: `205${suffix.replace(/\D/g, '').slice(-7)}`,
     licenseNumber: `QALIC-${suffix}`,
     licenseExpiry: overrides.licenseExpiry ?? isoDate(90),
     phone: '+966500000001',

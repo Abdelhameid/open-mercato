@@ -85,7 +85,7 @@ test.describe('TC-TRANSPORT-002: trip cancellation', () => {
       })
       created.driver = await createEntity(request, token, DRIVERS, {
         fullName: `Cancel TC ${suffix}`,
-        nationalId: `TC002-${suffix}`,
+        nationalId: `202${suffix.replace(/\D/g, '').slice(-7)}`,
         licenseNumber: `LIC2-${suffix}`,
         licenseExpiry: isoDate(30),
         phone: '+966500000001',

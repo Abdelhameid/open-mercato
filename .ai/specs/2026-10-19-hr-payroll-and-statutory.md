@@ -32,7 +32,7 @@ The money half of HR now exists: effective-dated compensation, employee loans wi
 | `HrPayslip` | `hr_payslips` | Per employee: gross/deduction/net, leave and absence days, status. |
 | `HrPayslipLine` | `hr_payslip_lines` | Kind, code, label, amount, source entity type/id, sequence. |
 
-`HrEmployee` gained nullable `bank_iban` for the SIF.
+`HrEmployee` gained nullable `bank_iban` for the SIF, plus the Saudi employee-file fields `name_ar`, `nationality`, `date_of_birth`, `gender`, `marital_status`, `passport_number`, `passport_expiry`, `gosi_registration_number`, `probation_end_date`, `contract_end_date`, `address`, `bank_name`, `salary_note` and the `payroll_cycle` enum (`monthly` | `semi_monthly` | `weekly`, default `monthly`).
 
 ## Calculation
 
@@ -77,6 +77,10 @@ The Saudi CoA gained `2160 Payroll deductions payable`. Idempotency is the posti
 
 - Unit: `lib/__tests__/payrollService.test.ts` — allowances, unpaid leave, absence, incentives/penalties/loans, ceiling, negative-net clamp, GOSI rates and cap, EOSB service and resignation scale, SIF records.
 - Integration: `__integration__/TC-HR-007-payroll-round-trip.spec.ts` — employee + compensation → run → calculate → payslip totals → close → payroll entry posted with the expected two lines.
+
+## Changelog
+
+- 2026-12-13: Completed the employee file for the Saudi market. `HrEmployee` gained Arabic name, nationality, date of birth, gender, marital status, passport details, GOSI registration number, probation/contract end dates, address, bank name, `salary_note` and `payroll_cycle`. The employee form now reads the latest `HrEmployeeCompensation` and writes salary/allowance changes back through it — a change updates today's record or opens a new effective-dated one, so payroll history stays intact. The national ID/Iqama is now validated as exactly ten digits (letters and separators rejected) on the employee file, the driver roster and the transport driver contract; the form's input strips non-digits as the operator types.
 
 ## Out of scope
 

@@ -42,7 +42,7 @@ test.describe('TC-HR-009: HR owns the driver register', () => {
   test('one person record backs both the HR and transport driver lists', async ({ request }) => {
     const token = await getAuthToken(request)
     const suffix = uniqueSuffix()
-    const nationalId = `DRVQA-${suffix}`
+    const nationalId = `103${suffix.replace(/\D/g, '').slice(-7)}`
     const licenseNumber = `DRVLIC-${suffix}`
 
     let profileId: string | null = null

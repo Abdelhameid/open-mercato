@@ -98,7 +98,7 @@ test.describe('TC-HR-007: payroll round trip', () => {
       employeeNumber: `PAY-${suffix}`,
       firstName: 'Payroll',
       lastName: `Test ${suffix}`,
-      nationalId: `NID-${suffix}`,
+      nationalId: `101${suffix.replace(/\D/g, '').slice(-7)}`,
       jobTitle: 'Driver',
       hireDate: periodStart,
     })

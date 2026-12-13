@@ -91,7 +91,7 @@ test.describe('TC-HR-004: lateness permission', () => {
         employeeNumber: `TCHR004-${suffix}`,
         firstName: 'TC',
         lastName: `HR004 ${suffix}`,
-        nationalId: `1200000${suffix.slice(-4)}`,
+        nationalId: `120${suffix.replace(/\D/g, '').slice(-7)}`,
         jobTitle: 'Driver',
         hireDate: '2026-01-05',
         status: 'active',

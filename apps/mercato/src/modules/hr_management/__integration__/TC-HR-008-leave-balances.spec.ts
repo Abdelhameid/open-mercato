@@ -68,7 +68,7 @@ test.describe('TC-HR-008: leave balances and accrual', () => {
         employeeNumber: `LV-${suffix}`,
         firstName: 'Leave',
         lastName: `Balance ${suffix}`,
-        nationalId: `LVID-${suffix}`,
+        nationalId: `102${suffix.replace(/\D/g, '').slice(-7)}`,
         jobTitle: 'Driver',
         hireDate: periodStart,
       })

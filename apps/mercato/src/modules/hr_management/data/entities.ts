@@ -10,6 +10,15 @@ export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number]
 export const EMPLOYEE_STATUSES = ['active', 'on_leave', 'suspended', 'terminated'] as const
 export type EmployeeStatus = (typeof EMPLOYEE_STATUSES)[number]
 
+export const GENDERS = ['male', 'female'] as const
+export type Gender = (typeof GENDERS)[number]
+
+export const MARITAL_STATUSES = ['single', 'married', 'divorced', 'widowed'] as const
+export type MaritalStatus = (typeof MARITAL_STATUSES)[number]
+
+export const PAYROLL_CYCLES = ['monthly', 'semi_monthly', 'weekly'] as const
+export type PayrollCycle = (typeof PAYROLL_CYCLES)[number]
+
 export const ATTENDANCE_STATUSES = ['present', 'absent', 'late', 'on_leave', 'holiday'] as const
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number]
 
@@ -97,7 +106,7 @@ export class HrDepartment {
 @Index({ name: 'hr_employees_number_unique_idx', properties: ['organizationId', 'tenantId', 'employeeNumber'], options: { unique: true, where: 'deleted_at IS NULL' } })
 @Index({ name: 'hr_employees_national_id_unique_idx', properties: ['organizationId', 'tenantId', 'nationalId'], options: { unique: true, where: 'deleted_at IS NULL' } })
 export class HrEmployee {
-  [OptionalProps]?: 'identityType' | 'employmentType' | 'status' | 'createdAt' | 'updatedAt' | 'deletedAt'
+  [OptionalProps]?: 'identityType' | 'employmentType' | 'status' | 'payrollCycle' | 'createdAt' | 'updatedAt' | 'deletedAt'
 
   @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
   id!: string
@@ -117,6 +126,9 @@ export class HrEmployee {
   @Property({ name: 'last_name', type: 'text' })
   lastName!: string
 
+  @Property({ name: 'name_ar', type: 'text', nullable: true })
+  nameAr?: string | null
+
   @Enum({ items: [...IDENTITY_TYPES], type: 'text', name: 'identity_type', default: 'national_id' })
   identityType: IdentityType = 'national_id'
 
@@ -125,6 +137,27 @@ export class HrEmployee {
 
   @Property({ name: 'national_id_expiry', type: 'date', nullable: true })
   nationalIdExpiry?: Date | null
+
+  @Property({ type: 'text', nullable: true })
+  nationality?: string | null
+
+  @Property({ name: 'date_of_birth', type: 'date', nullable: true })
+  dateOfBirth?: Date | null
+
+  @Enum({ items: [...GENDERS], type: 'text', name: 'gender', nullable: true })
+  gender?: Gender | null
+
+  @Enum({ items: [...MARITAL_STATUSES], type: 'text', name: 'marital_status', nullable: true })
+  maritalStatus?: MaritalStatus | null
+
+  @Property({ name: 'passport_number', type: 'text', nullable: true })
+  passportNumber?: string | null
+
+  @Property({ name: 'passport_expiry', type: 'date', nullable: true })
+  passportExpiry?: Date | null
+
+  @Property({ name: 'gosi_registration_number', type: 'text', nullable: true })
+  gosiRegistrationNumber?: string | null
 
   @Property({ name: 'department_id', type: 'uuid', nullable: true })
   departmentId?: string | null
@@ -147,14 +180,32 @@ export class HrEmployee {
   @Property({ name: 'termination_date', type: 'date', nullable: true })
   terminationDate?: Date | null
 
+  @Property({ name: 'probation_end_date', type: 'date', nullable: true })
+  probationEndDate?: Date | null
+
+  @Property({ name: 'contract_end_date', type: 'date', nullable: true })
+  contractEndDate?: Date | null
+
   @Property({ type: 'text', nullable: true })
   email?: string | null
 
   @Property({ type: 'text', nullable: true })
   phone?: string | null
 
+  @Property({ type: 'text', nullable: true })
+  address?: string | null
+
+  @Property({ name: 'bank_name', type: 'text', nullable: true })
+  bankName?: string | null
+
   @Property({ name: 'bank_iban', type: 'text', nullable: true })
   bankIban?: string | null
+
+  @Property({ name: 'salary_note', type: 'text', nullable: true })
+  salaryNote?: string | null
+
+  @Enum({ items: [...PAYROLL_CYCLES], type: 'text', name: 'payroll_cycle', default: 'monthly' })
+  payrollCycle: PayrollCycle = 'monthly'
 
   @Property({ name: 'user_id', type: 'uuid', nullable: true })
   userId?: string | null

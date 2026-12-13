@@ -15,7 +15,7 @@ import { useOrganizationScopeVersion } from '@open-mercato/shared/lib/frontend/u
 
 // `import type` only: a value import of the entities module would pull MikroORM
 // decorators into the browser bundle.
-import type { EmployeeStatus, EmploymentType } from '../data/entities'
+import type { EmployeeStatus, EmploymentType, PayrollCycle } from '../data/entities'
 import { useDepartmentOptions } from './hrOptions'
 
 const RESOURCE = 'hr_management/employees'
@@ -35,14 +35,28 @@ const STATUS_FALLBACKS: Record<EmployeeStatus, string> = {
   terminated: 'Terminated',
 }
 
+const PAYROLL_CYCLE_FALLBACKS: Record<PayrollCycle, string> = {
+  monthly: 'Monthly',
+  semi_monthly: 'Semi-monthly',
+  weekly: 'Weekly',
+}
+
 export type EmployeeRow = {
   id: string
   employee_number: string
   first_name: string
   last_name: string
+  name_ar?: string | null
   identity_type?: 'national_id' | 'iqama' | null
   national_id?: string | null
   national_id_expiry?: string | null
+  nationality?: string | null
+  date_of_birth?: string | null
+  gender?: 'male' | 'female' | null
+  marital_status?: 'single' | 'married' | 'divorced' | 'widowed' | null
+  passport_number?: string | null
+  passport_expiry?: string | null
+  gosi_registration_number?: string | null
   department_id?: string | null
   manager_employee_id?: string | null
   job_title: string
@@ -50,9 +64,15 @@ export type EmployeeRow = {
   status: EmployeeStatus
   hire_date: string
   termination_date?: string | null
+  probation_end_date?: string | null
+  contract_end_date?: string | null
   email?: string | null
   phone?: string | null
+  address?: string | null
+  bank_name?: string | null
   bank_iban?: string | null
+  salary_note?: string | null
+  payroll_cycle?: PayrollCycle | null
   user_id?: string | null
   updated_at?: string | null
   updatedAt?: string | null
@@ -115,6 +135,20 @@ export default function EmployeesTable() {
     {
       accessorKey: 'job_title',
       header: t('hr_management.employees.columns.jobTitle', 'Job title'),
+    },
+    {
+      accessorKey: 'nationality',
+      header: t('hr_management.employees.columns.nationality', 'Nationality'),
+      cell: ({ getValue }) => getValue<string | null>() ?? '—',
+    },
+    {
+      accessorKey: 'payroll_cycle',
+      header: t('hr_management.employees.columns.payrollCycle', 'Payroll cycle'),
+      cell: ({ row }) => {
+        const value = row.original.payroll_cycle
+        if (!value) return '—'
+        return t(`hr_management.employees.payrollCycle.${value}`, PAYROLL_CYCLE_FALLBACKS[value])
+      },
     },
     {
       id: 'department',

@@ -105,7 +105,7 @@ test.describe('TC-TRANSPORT-001: transport list filters', () => {
 
       created.driver = await createEntity(request, token, DRIVERS, {
         fullName: `Transport TC ${suffix}`,
-        nationalId: `TC001-${suffix}`,
+        nationalId: `201${suffix.replace(/\D/g, '').slice(-7)}`,
         licenseNumber: `LIC-${suffix}`,
         licenseExpiry: isoDate(10),
         phone: '+966500000000',

@@ -55,7 +55,7 @@ test.describe('TC-TRANSPORT-015: bulk driver and vehicle import', () => {
           rowNumber: 2,
           payload: {
             fullName: `Import driver ${suffix}`,
-            nationalId: `NID-${suffix}`,
+            nationalId: `203${suffix.replace(/\D/g, '').slice(-7)}`,
             licenseNumber: `LIC-${suffix}`,
             licenseExpiry: isoDate(90),
             phone: '+966500000010',
@@ -66,7 +66,7 @@ test.describe('TC-TRANSPORT-015: bulk driver and vehicle import', () => {
           rowNumber: 3,
           payload: {
             fullName: `Incomplete driver ${suffix}`,
-            nationalId: `NID2-${suffix}`,
+            nationalId: `204${suffix.replace(/\D/g, '').slice(-7)}`,
             licenseNumber: `LIC2-${suffix}`,
             licenseExpiry: isoDate(90),
           },

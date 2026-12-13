@@ -22,11 +22,10 @@ type AppProvidersProps = {
   localeLocked: boolean
   supportedLocales: readonly Locale[]
   direction?: TextDirection
-  demoModeEnabled: boolean
   noticeBarsEnabled: boolean
 }
 
-export function AppProviders({ children, locale, dict, localeLocked, supportedLocales, direction, demoModeEnabled, noticeBarsEnabled }: AppProvidersProps) {
+export function AppProviders({ children, locale, dict, localeLocked, supportedLocales, direction, noticeBarsEnabled }: AppProvidersProps) {
   const profile = resolveClientBootstrapProfile(usePathname())
   return (
     <I18nProvider locale={locale} dict={dict} localeLocked={localeLocked} supportedLocales={supportedLocales} direction={direction}>
@@ -36,7 +35,7 @@ export function AppProviders({ children, locale, dict, localeLocked, supportedLo
           <ThemeProvider>
             <QueryProvider>
               <FrontendLayout footer={<AuthFooter />}>{children}</FrontendLayout>
-              {noticeBarsEnabled ? <GlobalNoticeBars demoModeEnabled={demoModeEnabled} /> : null}
+              {noticeBarsEnabled ? <GlobalNoticeBars /> : null}
             </QueryProvider>
           </ThemeProvider>
         </ComponentOverridesBootstrap>

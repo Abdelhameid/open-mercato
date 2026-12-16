@@ -47,6 +47,39 @@ describe('driver import parser', () => {
     ]))
   })
 
+  it('maps optional Saudi licence and operation card details', () => {
+    const result = parseDriverImportRows([
+      {
+        fullName: 'Ahmed Al-Harbi',
+        national_id: '1098765432',
+        license_number: 'LIC-1',
+        license_type: 'public',
+        license_issue_date: '2024-01-15',
+        license_expiry: '2027-06-30',
+        medical_check_expiry: '2027-01-31',
+        operation_card_number: 'OP-778899',
+        operation_card_issue_date: '2025-02-01',
+        operation_card_expiry: '2027-01-31',
+        phone: '+966500000001',
+      },
+    ])
+
+    expect(result.rows[0].errors).toEqual([])
+    expect(result.rows[0].payload).toEqual({
+      fullName: 'Ahmed Al-Harbi',
+      nationalId: '1098765432',
+      licenseNumber: 'LIC-1',
+      licenseType: 'public',
+      licenseIssueDate: '2024-01-15',
+      licenseExpiry: '2027-06-30',
+      medicalCheckExpiry: '2027-01-31',
+      operationCardNumber: 'OP-778899',
+      operationCardIssueDate: '2025-02-01',
+      operationCardExpiry: '2027-01-31',
+      phone: '+966500000001',
+    })
+  })
+
   it('keeps ISO dates and fills optional columns only when present', () => {
     const result = parseDriverImportRows([
       {

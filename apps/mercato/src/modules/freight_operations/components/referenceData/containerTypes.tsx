@@ -54,20 +54,23 @@ export function toContainerTypeFormValues(row: ReferenceRow): ContainerTypeFormV
   }
 }
 
-function optional(value: string): string | null {
-  return value.trim().length ? value.trim() : null
+function optional(value: unknown): string | null {
+  const text = textOf(value).trim()
+  return text.length ? text : null
 }
 
 export function toContainerTypePayload(values: ContainerTypeFormValues): Record<string, unknown> {
+  const tareWeightKg = textOf(values.tareWeightKg).trim()
+  const sortOrder = textOf(values.sortOrder).trim()
   return {
     code: values.code.trim().toUpperCase(),
     name: values.name.trim(),
     isoCode: optional(values.isoCode),
     teu: optional(values.teu),
-    tareWeightKg: values.tareWeightKg.trim() || '0',
+    tareWeightKg: tareWeightKg || '0',
     maxGrossWeightKg: optional(values.maxGrossWeightKg),
     isActive: values.isActive,
-    sortOrder: values.sortOrder.trim() ? Number.parseInt(values.sortOrder, 10) : 0,
+    sortOrder: sortOrder ? Number.parseInt(sortOrder, 10) : 0,
   }
 }
 

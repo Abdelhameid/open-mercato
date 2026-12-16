@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Page, PageBody, PageHeader } from '@open-mercato/ui/backend/Page'
 import { KpiCard } from '@open-mercato/ui/backend/charts'
 import { LoadingMessage } from '@open-mercato/ui/backend/detail'
+import { Button } from '@open-mercato/ui/primitives/button'
 import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { formatFreightAmount } from './freightOptions'
@@ -51,7 +52,7 @@ export default function FreightDashboard() {
   const loading = query.isLoading
 
   if (loading) {
-    return <Page><PageBody><LoadingMessage label={t('freight_operations.dashboard.loading', 'Loading freight summary…')} /></PageBody></Page>
+    return <Page><PageBody><LoadingMessage label={t('freight_operations.dashboard.loading', 'Loading land transportation summary…')} /></PageBody></Page>
   }
 
   const tiles: Array<{ key: keyof FreightDashboardSummary; labelKey: string; fallback: string; href?: string }> = [
@@ -69,8 +70,15 @@ export default function FreightDashboard() {
     <Page>
       <PageBody>
         <PageHeader
-          title={t('freight_operations.dashboard.title', 'Freight overview')}
+          title={t('freight_operations.dashboard.title', 'Land Transportation overview')}
           description={t('freight_operations.dashboard.description', 'The operating picture: orders in flight, deliveries without proof, and receivables.')}
+          actions={(
+            <Button asChild variant="outline">
+              <Link href="/backend/driver">
+                {t('freight_operations.driver.openApp', 'Driver app')}
+              </Link>
+            </Button>
+          )}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {tiles.map((tile) => {

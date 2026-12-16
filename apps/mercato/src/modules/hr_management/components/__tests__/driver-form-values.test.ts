@@ -19,9 +19,13 @@ function driver(overrides: Partial<DriverRow> = {}): DriverRow {
     id: '00000000-0000-4000-8000-000000000002',
     employee_id: EMPLOYEE_ID,
     license_number: 'SA-1234567',
-    license_type: 'Heavy',
+    license_type: 'public',
+    license_issue_date: '2024-01-15T00:00:00.000Z',
     license_expiry: '2026-12-31T00:00:00.000Z',
     medical_check_expiry: '2027-03-01T00:00:00.000Z',
+    operation_card_number: 'OP-998877',
+    operation_card_issue_date: '2025-02-01T00:00:00.000Z',
+    operation_card_expiry: '2027-01-31T00:00:00.000Z',
     years_of_experience: 8,
     notes: 'Night shifts only',
     updated_at: UPDATED_AT,
@@ -43,10 +47,13 @@ describe('driver form initial values', () => {
     expect(toDriverFormValues(driver({ updatedAt: undefined, updated_at: undefined })).updatedAt).toBeNull()
   })
 
-  it('reduces both compliance dates to the date part a date input accepts', () => {
+  it('reduces date fields to the date part a date input accepts', () => {
     const values = toDriverFormValues(driver())
+    expect(values.licenseIssueDate).toBe('2024-01-15')
     expect(values.licenseExpiry).toBe('2026-12-31')
     expect(values.medicalCheckExpiry).toBe('2027-03-01')
+    expect(values.operationCardIssueDate).toBe('2025-02-01')
+    expect(values.operationCardExpiry).toBe('2027-01-31')
   })
 
   it('converts the snake_case row into camelCase form values', () => {
@@ -55,7 +62,8 @@ describe('driver form initial values', () => {
     expect(values).toMatchObject({
       employeeId: EMPLOYEE_ID,
       licenseNumber: 'SA-1234567',
-      licenseType: 'Heavy',
+      licenseType: 'public',
+      operationCardNumber: 'OP-998877',
       yearsOfExperience: '8',
       notes: 'Night shifts only',
     })
@@ -66,12 +74,18 @@ describe('driver form initial values', () => {
     const values = toDriverFormValues(driver({
       license_type: null,
       medical_check_expiry: null,
+      operation_card_number: null,
+      operation_card_issue_date: null,
+      operation_card_expiry: null,
       years_of_experience: null,
       notes: null,
     }))
 
     expect(values.licenseType).toBe('')
     expect(values.medicalCheckExpiry).toBe('')
+    expect(values.operationCardNumber).toBe('')
+    expect(values.operationCardIssueDate).toBe('')
+    expect(values.operationCardExpiry).toBe('')
     expect(values.yearsOfExperience).toBe('')
     expect(values.notes).toBe('')
   })
@@ -80,8 +94,12 @@ describe('driver form initial values', () => {
     expect(buildDriverFormDefaults()).toMatchObject({
       employeeId: '',
       licenseNumber: '',
+      licenseIssueDate: '',
       licenseExpiry: '',
       medicalCheckExpiry: '',
+      operationCardNumber: '',
+      operationCardIssueDate: '',
+      operationCardExpiry: '',
       yearsOfExperience: '',
       updatedAt: null,
     })
@@ -94,21 +112,38 @@ describe('driver form payload', () => {
       ...buildDriverFormDefaults(EMPLOYEE_ID),
       employeeId: EMPLOYEE_ID,
       licenseNumber: '  SA-1234567  ',
-      licenseType: 'Heavy',
+      licenseType: 'public',
+      licenseIssueDate: '2024-01-15',
       licenseExpiry: '2026-12-31',
       medicalCheckExpiry: '2027-03-01',
+      operationCardNumber: '  OP-998877  ',
+      operationCardIssueDate: '2025-02-01',
+      operationCardExpiry: '2027-01-31',
       yearsOfExperience: '8',
     })
 
     expect(payload).toEqual({
       employeeId: EMPLOYEE_ID,
       licenseNumber: 'SA-1234567',
-      licenseType: 'Heavy',
+      licenseType: 'public',
+      licenseIssueDate: '2024-01-15',
       licenseExpiry: '2026-12-31',
       medicalCheckExpiry: '2027-03-01',
+      operationCardNumber: 'OP-998877',
+      operationCardIssueDate: '2025-02-01',
+      operationCardExpiry: '2027-01-31',
       yearsOfExperience: 8,
       notes: null,
     })
+  })
+
+  it('accepts a numeric experience value from the form number field', () => {
+    const payload = toDriverPayload({
+      ...buildDriverFormDefaults(),
+      licenseExpiry: '2026-12-31',
+      yearsOfExperience: 5 as unknown as string,
+    })
+    expect(payload.yearsOfExperience).toBe(5)
   })
 
   it('turns an empty experience field into null rather than NaN', () => {
@@ -132,9 +167,15 @@ describe('driver form payload', () => {
       licenseNumber: 'SA-1234567',
       licenseExpiry: '2026-12-31',
       medicalCheckExpiry: '',
+      operationCardNumber: '   ',
+      operationCardIssueDate: '',
+      operationCardExpiry: '',
       notes: '   ',
     })
     expect(payload.medicalCheckExpiry).toBeNull()
+    expect(payload.operationCardNumber).toBeNull()
+    expect(payload.operationCardIssueDate).toBeNull()
+    expect(payload.operationCardExpiry).toBeNull()
     expect(payload.notes).toBeNull()
   })
 

@@ -55,6 +55,9 @@ export async function assertFreightAssignmentAvailable(
     if (driver.licenseExpiry && new Date(driver.licenseExpiry).getTime() < Date.now()) {
       return raiseFreightError(409, 'driver_license_expired', 'The selected driver has an expired license.')
     }
+    if (driver.operationCardExpiry && new Date(driver.operationCardExpiry).getTime() < Date.now()) {
+      return raiseFreightError(409, 'driver_operation_card_expired', 'The selected driver has an expired operation card.')
+    }
   }
 
   const rows = await em.getConnection().execute<{ id: string }[]>(

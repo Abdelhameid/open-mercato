@@ -1,4 +1,4 @@
-import { normalizeExtractionData, normalizeAmount, normalizeDateText, normalizeWeightKg } from '../extraction/normalize'
+import { normalizeExtractionData, normalizeAmount, normalizeCountryCode, normalizeDateText, normalizeWeightKg } from '../extraction/normalize'
 
 describe('freight extraction normalization', () => {
   it('strips currency text and thousands separators from amounts', () => {
@@ -57,6 +57,34 @@ describe('freight extraction normalization', () => {
       tareWeightKg: '3700',
       grossWeightKg: '27600',
     }])
+  })
+
+  it('resolves country names to ISO codes', () => {
+    expect(normalizeCountryCode('China')).toBe('CN')
+    expect(normalizeCountryCode('china')).toBe('CN')
+    expect(normalizeCountryCode('United Arab Emirates')).toBe('AE')
+    expect(normalizeCountryCode('cn')).toBe('CN')
+    expect(normalizeCountryCode('Atlantis')).toBeUndefined()
+  })
+
+  it('accepts a full country name in the bill of lading payload', () => {
+    const normalized = normalizeExtractionData('bill_of_lading', {
+      blNumber: 'BL-1',
+      issueDate: null,
+      importerName: null,
+      shippingLine: null,
+      vesselName: null,
+      voyageNumber: null,
+      countryOfOrigin: 'China',
+      portOfLoadingName: null,
+      portOfDischargeName: null,
+      shipmentWeightKg: null,
+      cargoDescription: null,
+      containers: [],
+      confidence: 0.7,
+      warnings: [],
+    }) as Record<string, unknown>
+    expect(normalized.countryOfOrigin).toBe('CN')
   })
 
   it('normalizes invoice totals, currency and line kinds', () => {

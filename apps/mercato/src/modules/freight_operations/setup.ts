@@ -106,7 +106,7 @@ export const setup: ModuleSetupConfig = {
       'sales.invoices.manage',
       'sales.payments.manage',
     ],
-    employee: ['freight.read'],
+    employee: ['freight.read', 'freight.driver_app'],
   },
   defaultCustomerRoleFeatures: {
     buyer: ['portal.freight.view', 'portal.freight.respond', 'portal.freight.orders.create', 'portal.freight.rate', 'portal.freight.statements.view'],

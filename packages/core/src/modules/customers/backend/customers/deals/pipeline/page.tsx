@@ -1915,7 +1915,7 @@ export default function DealsKanbanPage(): React.ReactElement {
       if (typeof deal.valueAmount === 'number' && Number.isFinite(deal.valueAmount) && deal.valueAmount > 0) {
         const code = deal.valueCurrency && deal.valueCurrency.length === 3
           ? deal.valueCurrency.toUpperCase()
-          : 'USD'
+          : 'SAR'
         totalsByCurrency.set(code, (totalsByCurrency.get(code) ?? 0) + deal.valueAmount)
       }
     }

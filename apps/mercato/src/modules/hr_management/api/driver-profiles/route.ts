@@ -43,8 +43,8 @@ const crud = makeCrudRoute({
   list: {
     schema: listSchema,
     entityId: HR_DRIVER_PROFILE_ENTITY_ID,
-    fields: ['id', 'organization_id', 'tenant_id', 'employee_id', 'license_number', 'license_type', 'license_expiry', 'medical_check_expiry', 'years_of_experience', 'notes', 'created_at', 'updated_at'],
-    sortFieldMap: { employeeId: 'employee_id', licenseNumber: 'license_number', licenseType: 'license_type', licenseExpiry: 'license_expiry', medicalCheckExpiry: 'medical_check_expiry', yearsOfExperience: 'years_of_experience', createdAt: 'created_at', updatedAt: 'updated_at' },
+    fields: ['id', 'organization_id', 'tenant_id', 'employee_id', 'license_number', 'license_type', 'license_issue_date', 'license_expiry', 'medical_check_expiry', 'operation_card_number', 'operation_card_issue_date', 'operation_card_expiry', 'years_of_experience', 'notes', 'created_at', 'updated_at'],
+    sortFieldMap: { employeeId: 'employee_id', licenseNumber: 'license_number', licenseType: 'license_type', licenseIssueDate: 'license_issue_date', licenseExpiry: 'license_expiry', medicalCheckExpiry: 'medical_check_expiry', operationCardNumber: 'operation_card_number', operationCardIssueDate: 'operation_card_issue_date', operationCardExpiry: 'operation_card_expiry', yearsOfExperience: 'years_of_experience', createdAt: 'created_at', updatedAt: 'updated_at' },
     buildFilters: (query) => {
       // The renewal window is computed here rather than sent by the client so every consumer filters
       // on the same definition of "expiring", and a row with no date at all never matches.
@@ -59,12 +59,14 @@ const crud = makeCrudRoute({
         orConditions.push({ $or: [
           { license_number: { $ilike: `%${escapeLikePattern(query.search)}%` } },
           { license_type: { $ilike: `%${escapeLikePattern(query.search)}%` } },
+          { operation_card_number: { $ilike: `%${escapeLikePattern(query.search)}%` } },
         ] })
       }
       if (cutoff) {
         orConditions.push({ $or: [
           { license_expiry: { $lte: cutoff, $ne: null } },
           { medical_check_expiry: { $lte: cutoff, $ne: null } },
+          { operation_card_expiry: { $lte: cutoff, $ne: null } },
         ] })
       }
 
@@ -111,8 +113,12 @@ const itemSchema = z.object({
   employee_id: z.string().uuid().nullable().optional(),
   license_number: z.string().nullable().optional(),
   license_type: z.string().nullable().optional(),
+  license_issue_date: z.string().nullable().optional(),
   license_expiry: z.string().nullable().optional(),
   medical_check_expiry: z.string().nullable().optional(),
+  operation_card_number: z.string().nullable().optional(),
+  operation_card_issue_date: z.string().nullable().optional(),
+  operation_card_expiry: z.string().nullable().optional(),
   years_of_experience: z.number().nullable().optional(),
   notes: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),

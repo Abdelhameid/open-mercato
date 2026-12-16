@@ -187,7 +187,7 @@ export default function FreightPaymentsTable() {
   return (
     <>
       <DataTable
-        title={t('freight_operations.payments.page.title', 'Freight payments')}
+        title={t('freight_operations.payments.page.title', 'Land Transportation payments')}
         titleHeadingLevel={1}
         actions={(
           <Button type="button" onClick={() => setRecordOpen(true)}>

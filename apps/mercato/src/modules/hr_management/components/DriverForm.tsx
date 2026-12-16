@@ -15,13 +15,36 @@ const ENTITY_ID = 'hr_management:hr_driver_profile'
 const LIST_HREF = '/backend/hr/drivers'
 const RESOURCE = 'hr_management/driver-profiles'
 
+const DRIVER_LICENSE_TYPES = ['private', 'public', 'heavy_equipment', 'motorcycle'] as const
+type DriverLicenseType = (typeof DRIVER_LICENSE_TYPES)[number]
+
+const DRIVER_LICENSE_TYPE_FALLBACKS: Record<DriverLicenseType, string> = {
+  private: 'Private',
+  public: 'Public',
+  heavy_equipment: 'Heavy equipment',
+  motorcycle: 'Motorcycle',
+}
+
+export function driverLicenseTypeLabel(t: Translate, value: string | null | undefined): string | null {
+  const code = typeof value === 'string' ? value.trim() : ''
+  if (!code) return null
+  if ((DRIVER_LICENSE_TYPES as readonly string[]).includes(code)) {
+    return t(`hr_management.drivers.licenseTypes.${code}`, DRIVER_LICENSE_TYPE_FALLBACKS[code as DriverLicenseType])
+  }
+  return code
+}
+
 export type DriverFormValues = {
   id: string
   employeeId: string
   licenseNumber: string
   licenseType: string
+  licenseIssueDate: string
   licenseExpiry: string
   medicalCheckExpiry: string
+  operationCardNumber: string
+  operationCardIssueDate: string
+  operationCardExpiry: string
   yearsOfExperience: string
   notes: string
   // Carries the optimistic-lock version into `CrudForm`, which derives the expected-version header
@@ -34,6 +57,10 @@ function toDateOnly(value: string | null | undefined): string {
   return value.length >= 10 ? value.slice(0, 10) : value
 }
 
+function textOf(value: unknown): string {
+  return value === null || value === undefined ? '' : String(value)
+}
+
 /** Maps a loaded row into form values (snake_case from the list, camelCase in the form). */
 export function toDriverFormValues(row: DriverRow): DriverFormValues {
   return {
@@ -41,8 +68,12 @@ export function toDriverFormValues(row: DriverRow): DriverFormValues {
     employeeId: row.employee_id ?? '',
     licenseNumber: row.license_number ?? '',
     licenseType: row.license_type ?? '',
+    licenseIssueDate: toDateOnly(row.license_issue_date),
     licenseExpiry: toDateOnly(row.license_expiry),
     medicalCheckExpiry: toDateOnly(row.medical_check_expiry),
+    operationCardNumber: row.operation_card_number ?? '',
+    operationCardIssueDate: toDateOnly(row.operation_card_issue_date),
+    operationCardExpiry: toDateOnly(row.operation_card_expiry),
     yearsOfExperience: row.years_of_experience === null || row.years_of_experience === undefined
       ? ''
       : String(row.years_of_experience),
@@ -57,8 +88,12 @@ export function buildDriverFormDefaults(id = ''): DriverFormValues {
     employeeId: '',
     licenseNumber: '',
     licenseType: '',
+    licenseIssueDate: '',
     licenseExpiry: '',
     medicalCheckExpiry: '',
+    operationCardNumber: '',
+    operationCardIssueDate: '',
+    operationCardExpiry: '',
     yearsOfExperience: '',
     notes: '',
     updatedAt: null,
@@ -72,16 +107,22 @@ export function buildDriverFormDefaults(id = ''): DriverFormValues {
  * rather than by a number input, because an empty string must become "unset" and not `NaN`.
  */
 export function toDriverPayload(values: DriverFormValues): Record<string, unknown> {
-  const optional = (value: string) => (value.trim().length > 0 ? value.trim() : null)
-  const years = values.yearsOfExperience.trim().length > 0
-    ? Number.parseInt(values.yearsOfExperience.trim(), 10)
-    : Number.NaN
+  const optional = (value: unknown) => {
+    const text = textOf(value).trim()
+    return text.length > 0 ? text : null
+  }
+  const yearsText = textOf(values.yearsOfExperience).trim()
+  const years = yearsText.length > 0 ? Number.parseInt(yearsText, 10) : Number.NaN
   return {
     employeeId: values.employeeId,
-    licenseNumber: values.licenseNumber.trim(),
+    licenseNumber: textOf(values.licenseNumber).trim(),
     licenseType: optional(values.licenseType),
+    licenseIssueDate: optional(values.licenseIssueDate),
     licenseExpiry: values.licenseExpiry,
     medicalCheckExpiry: optional(values.medicalCheckExpiry),
+    operationCardNumber: optional(values.operationCardNumber),
+    operationCardIssueDate: optional(values.operationCardIssueDate),
+    operationCardExpiry: optional(values.operationCardExpiry),
     yearsOfExperience: Number.isFinite(years) ? years : null,
     notes: optional(values.notes),
   }
@@ -92,7 +133,23 @@ type Translate = ReturnType<typeof useT>
 function useDriverFields(
   t: Translate,
   employeeOptions: Array<{ value: string; label: string }>,
+  currentLicenseType = '',
 ): CrudField[] {
+  const licenseTypeOptions = React.useMemo(() => {
+    const options = [
+      { value: '', label: t('hr_management.drivers.form.fields.licenseTypeNone', 'Select licence type') },
+      ...DRIVER_LICENSE_TYPES.map((value) => ({
+        value,
+        label: t(`hr_management.drivers.licenseTypes.${value}`, DRIVER_LICENSE_TYPE_FALLBACKS[value]),
+      })),
+    ]
+    const current = currentLicenseType.trim()
+    if (current && !(DRIVER_LICENSE_TYPES as readonly string[]).includes(current)) {
+      options.push({ value: current, label: current })
+    }
+    return options
+  }, [currentLicenseType, t])
+
   return React.useMemo<CrudField[]>(() => [
     {
       id: 'employeeId',
@@ -102,23 +159,49 @@ function useDriverFields(
       options: employeeOptions,
     },
     { id: 'licenseNumber', label: t('hr_management.drivers.form.fields.licenseNumber', 'Licence number'), type: 'text', required: true },
-    { id: 'licenseType', label: t('hr_management.drivers.form.fields.licenseType', 'Licence type'), type: 'text' },
+    {
+      id: 'licenseType',
+      label: t('hr_management.drivers.form.fields.licenseType', 'Licence type'),
+      type: 'select',
+      options: licenseTypeOptions,
+    },
+    { id: 'licenseIssueDate', label: t('hr_management.drivers.form.fields.licenseIssueDate', 'Licence issue date'), type: 'date' },
     { id: 'licenseExpiry', label: t('hr_management.drivers.form.fields.licenseExpiry', 'Licence expiry'), type: 'date', required: true },
     {
       id: 'medicalCheckExpiry',
       label: t('hr_management.drivers.form.fields.medicalExpiry', 'Medical check expiry'),
       type: 'date',
-      help: t('hr_management.drivers.form.fields.medicalExpiryHint', 'Both dates are watched: the driver is compliant only while both are valid.'),
+      help: t('hr_management.drivers.form.fields.medicalExpiryHint', 'Licence, medical check and operation card dates are watched: the driver is compliant only while all are valid.'),
+    },
+    {
+      id: 'operationCardNumber',
+      label: t('hr_management.drivers.form.fields.operationCardNumber', 'Operation card number'),
+      type: 'text',
+    },
+    {
+      id: 'operationCardIssueDate',
+      label: t('hr_management.drivers.form.fields.operationCardIssueDate', 'Operation card issue date'),
+      type: 'date',
+    },
+    {
+      id: 'operationCardExpiry',
+      label: t('hr_management.drivers.form.fields.operationCardExpiry', 'Operation card expiry'),
+      type: 'date',
     },
     { id: 'yearsOfExperience', label: t('hr_management.drivers.form.fields.experience', 'Years of experience'), type: 'number' },
     { id: 'notes', label: t('hr_management.drivers.form.fields.notes', 'Notes'), type: 'textarea', rows: 3 },
-  ], [employeeOptions, t])
+  ], [employeeOptions, licenseTypeOptions, t])
 }
 
 function useDriverGroups(t: Translate): CrudFormGroup[] {
   return React.useMemo<CrudFormGroup[]>(() => [
-    { id: 'driver', title: t('hr_management.drivers.form.groups.driver'), column: 1, fields: ['employeeId', 'licenseNumber', 'licenseType', 'yearsOfExperience'] },
-    { id: 'compliance', title: t('hr_management.drivers.form.groups.compliance'), column: 2, fields: ['licenseExpiry', 'medicalCheckExpiry', 'notes'] },
+    { id: 'driver', title: t('hr_management.drivers.form.groups.driver'), column: 1, fields: ['employeeId', 'licenseNumber', 'licenseType', 'licenseIssueDate', 'yearsOfExperience'] },
+    {
+      id: 'compliance',
+      title: t('hr_management.drivers.form.groups.compliance'),
+      column: 2,
+      fields: ['licenseExpiry', 'medicalCheckExpiry', 'operationCardNumber', 'operationCardIssueDate', 'operationCardExpiry', 'notes'],
+    },
   ], [t])
 }
 
@@ -168,9 +251,9 @@ export function DriverCreateForm() {
 export function DriverEditForm({ id }: { id: string }) {
   const t = useT()
   const employeeOptions = useDriverEmployeeOptions()
-  const fields = useDriverFields(t, employeeOptions)
-  const groups = useDriverGroups(t)
   const [initial, setInitial] = React.useState<DriverFormValues | null>(null)
+  const fields = useDriverFields(t, employeeOptions, initial?.licenseType ?? '')
+  const groups = useDriverGroups(t)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [notFound, setNotFound] = React.useState(false)

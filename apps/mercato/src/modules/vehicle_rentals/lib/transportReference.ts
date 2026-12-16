@@ -27,6 +27,7 @@ export type TransportDriverReference = {
   status: string
   licenseNumber: string
   licenseExpiry: string | null
+  operationCardExpiry: string | null
 }
 
 const MAX_REFERENCE_ROWS = 500
@@ -88,7 +89,7 @@ export async function listTransportDrivers(
               when e.status = 'on_leave' then 'on_leave'
               else 'available'
             end as status,
-            p.license_number, p.license_expiry
+            p.license_number, p.license_expiry, p.operation_card_expiry
        from hr_driver_profiles p
        join hr_employees e on e.id = p.employee_id
       where p.tenant_id = ? and p.organization_id = ?
@@ -104,6 +105,7 @@ export async function listTransportDrivers(
     status: readString(row.status),
     licenseNumber: readString(row.license_number),
     licenseExpiry: readDateString(row.license_expiry),
+    operationCardExpiry: readDateString(row.operation_card_expiry),
   }))
 }
 
@@ -146,7 +148,7 @@ export async function findTransportDriver(
               when e.status = 'on_leave' then 'on_leave'
               else 'available'
             end as status,
-            p.license_number, p.license_expiry
+            p.license_number, p.license_expiry, p.operation_card_expiry
        from hr_driver_profiles p
        join hr_employees e on e.id = p.employee_id
       where p.tenant_id = ? and p.organization_id = ? and p.id = ?
@@ -165,6 +167,7 @@ export async function findTransportDriver(
       status: readString(row.status),
       licenseNumber: readString(row.license_number),
       licenseExpiry: readDateString(row.license_expiry),
+      operationCardExpiry: readDateString(row.operation_card_expiry),
     },
   }
 }

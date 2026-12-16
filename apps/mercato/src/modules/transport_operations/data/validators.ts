@@ -32,7 +32,13 @@ export const createDriverSchema = z.object({
   fullName: z.string().min(1),
   nationalId: z.string().trim().regex(/^\d{10}$/, 'National ID must be exactly 10 digits.'),
   licenseNumber: z.string().min(1),
+  licenseType: z.string().trim().min(1).optional().nullable(),
+  licenseIssueDate: z.string().min(1).or(z.date()).optional().nullable(),
   licenseExpiry: z.string().min(1).or(z.date()),
+  medicalCheckExpiry: z.string().min(1).or(z.date()).optional().nullable(),
+  operationCardNumber: z.string().trim().min(1).optional().nullable(),
+  operationCardIssueDate: z.string().min(1).or(z.date()).optional().nullable(),
+  operationCardExpiry: z.string().min(1).or(z.date()).optional().nullable(),
   phone: z.string().min(1),
   status: z.enum(DRIVER_STATUSES).optional(),
 })

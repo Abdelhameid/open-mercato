@@ -255,7 +255,7 @@ export function ContractCreateForm() {
 
   return (
     <CrudForm<ContractFormValues>
-      title={t('freight_operations.contracts.form.create.title', 'New freight contract')}
+      title={t('freight_operations.contracts.form.create.title', 'New land transportation contract')}
       titleHeadingLevel={1}
       backHref={LIST_HREF}
       entityId={ENTITY_ID}
@@ -348,7 +348,7 @@ export function ContractEditForm({ id }: { id: string }) {
 
   return (
     <CrudForm<ContractFormValues>
-      title={t('freight_operations.contracts.form.edit.title', 'Edit freight contract')}
+      title={t('freight_operations.contracts.form.edit.title', 'Edit land transportation contract')}
       titleHeadingLevel={1}
       backHref={LIST_HREF}
       entityId={ENTITY_ID}

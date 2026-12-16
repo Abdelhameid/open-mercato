@@ -57,8 +57,8 @@ export function toAdjustmentNotePayload(
   t: (key: string, fallback: string) => string,
 ): Record<string, unknown> {
   if (!values.orderId) {
-    throw createCrudFormError(t('freight_operations.adjustment_notes.form.error.order', 'Choose the freight order the note belongs to.'), {
-      orderId: t('freight_operations.adjustment_notes.form.error.order', 'Choose the freight order the note belongs to.'),
+    throw createCrudFormError(t('freight_operations.adjustment_notes.form.error.order', 'Choose the land transportation order the note belongs to.'), {
+      orderId: t('freight_operations.adjustment_notes.form.error.order', 'Choose the land transportation order the note belongs to.'),
     })
   }
   const net = Number(values.netAmount)
@@ -92,7 +92,7 @@ function useNoteFields(t: Translate): CrudField[] {
     },
     {
       id: 'orderId',
-      label: t('freight_operations.adjustment_notes.form.fields.order', 'Freight order'),
+      label: t('freight_operations.adjustment_notes.form.fields.order', 'Land transportation order'),
       type: 'combobox',
       required: true,
       allowCustomValues: false,

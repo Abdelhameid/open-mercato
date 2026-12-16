@@ -28,7 +28,7 @@ export const EXAMPLE_SHIPPING_METHODS: ExampleShippingSeed[] = [
     estimatedTransitDays: 5,
     baseRateNet: '9.90',
     baseRateGross: '9.90',
-    currencyCode: 'USD',
+    currencyCode: 'SAR',
     providerSettings: {
       applyBaseRate: false,
       rates: [
@@ -40,7 +40,7 @@ export const EXAMPLE_SHIPPING_METHODS: ExampleShippingSeed[] = [
           max: 5,
           amountNet: 9.9,
           amountGross: 9.9,
-          currencyCode: 'USD',
+          currencyCode: 'SAR',
         },
         {
           id: 'ground-heavy',
@@ -50,7 +50,7 @@ export const EXAMPLE_SHIPPING_METHODS: ExampleShippingSeed[] = [
           max: 20,
           amountNet: 14.9,
           amountGross: 14.9,
-          currencyCode: 'USD',
+          currencyCode: 'SAR',
         },
       ],
     },
@@ -65,7 +65,7 @@ export const EXAMPLE_SHIPPING_METHODS: ExampleShippingSeed[] = [
     estimatedTransitDays: 2,
     baseRateNet: '19.90',
     baseRateGross: '19.90',
-    currencyCode: 'USD',
+    currencyCode: 'SAR',
     providerSettings: {
       applyBaseRate: false,
       rates: [
@@ -77,7 +77,7 @@ export const EXAMPLE_SHIPPING_METHODS: ExampleShippingSeed[] = [
           max: 2,
           amountNet: 24.9,
           amountGross: 24.9,
-          currencyCode: 'USD',
+          currencyCode: 'SAR',
         },
         {
           id: 'express-standard',
@@ -87,7 +87,7 @@ export const EXAMPLE_SHIPPING_METHODS: ExampleShippingSeed[] = [
           max: 10,
           amountNet: 39.9,
           amountGross: 39.9,
-          currencyCode: 'USD',
+          currencyCode: 'SAR',
         },
       ],
     },
@@ -173,7 +173,7 @@ export async function ensureExampleShippingMethods(
       estimatedTransitDays: seed.estimatedTransitDays,
       baseRateNet: seed.baseRateNet,
       baseRateGross: seed.baseRateGross ?? seed.baseRateNet,
-      currencyCode: seed.currencyCode ?? 'USD',
+      currencyCode: seed.currencyCode ?? 'SAR',
       isActive: true,
       metadata:
         seed.providerSettings && Object.keys(seed.providerSettings).length

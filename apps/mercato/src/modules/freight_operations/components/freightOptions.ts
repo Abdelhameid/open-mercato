@@ -31,7 +31,7 @@ export type FreightCustomerSnapshot = {
 export type TransportReference = {
   available: boolean
   vehicles: Array<{ id: string; plateNumber: string; make: string; model: string; status: string }>
-  drivers: Array<{ id: string; fullName: string; phone: string; status: string; licenseNumber: string; licenseExpiry: string | null }>
+  drivers: Array<{ id: string; fullName: string; phone: string; status: string; licenseNumber: string; licenseExpiry: string | null; operationCardExpiry?: string | null }>
   routes: Array<{ id: string; code: string; name: string; startLocation: string; endLocation: string }>
 }
 
@@ -376,6 +376,86 @@ export function useCarrierOptions() {
     [carriers],
   )
   return { carriers, byId, options, isLoading: query.isLoading }
+}
+
+export type OrderFieldSuggestions = {
+  shippingLines: string[]
+  vesselNames: string[]
+  importers: string[]
+  pickupLocations: string[]
+  dropoffLocations: string[]
+}
+
+export const SHIPPING_LINE_SUGGESTIONS: string[] = [
+  'Maersk',
+  'MSC',
+  'CMA CGM',
+  'Hapag-Lloyd',
+  'COSCO SHIPPING',
+  'Evergreen',
+  'ONE',
+  'Yang Ming',
+  'OOCL',
+  'PIL',
+  'Wan Hai',
+  'Emirates Shipping Line',
+  'Sinokor',
+  'ZIM',
+]
+
+export const LOCATION_CITY_SUGGESTIONS: string[] = [
+  'Riyadh',
+  'Jeddah',
+  'Dammam',
+  'Makkah',
+  'Madinah',
+  'Al Khobar',
+  'Jubail',
+  'Yanbu',
+  'Tabuk',
+  'Abha',
+  'Khamis Mushait',
+  'Taif',
+  'Buraydah',
+  'Hail',
+  'Najran',
+  'Jazan',
+  'Al Ahsa',
+  'Hafr Al Batin',
+  'Rabigh',
+  'King Abdullah Port',
+  'Jeddah Islamic Port',
+  'Dammam Port',
+  'Jubail Commercial Port',
+  'Yanbu Commercial Port',
+]
+
+const EMPTY_ORDER_FIELD_SUGGESTIONS: OrderFieldSuggestions = {
+  shippingLines: [],
+  vesselNames: [],
+  importers: [],
+  pickupLocations: [],
+  dropoffLocations: [],
+}
+
+export function useOrderFieldSuggestions() {
+  const scopeVersion = useOrganizationScopeVersion()
+  const query = useQuery({
+    queryKey: ['freight-order-field-suggestions', scopeVersion],
+    queryFn: async (): Promise<OrderFieldSuggestions> => {
+      const call = await apiCall<Partial<OrderFieldSuggestions>>('/api/freight_operations/reference/order-options')
+      const result = call.result
+      return {
+        shippingLines: Array.isArray(result?.shippingLines) ? result.shippingLines.filter((value): value is string => typeof value === 'string') : [],
+        vesselNames: Array.isArray(result?.vesselNames) ? result.vesselNames.filter((value): value is string => typeof value === 'string') : [],
+        importers: Array.isArray(result?.importers) ? result.importers.filter((value): value is string => typeof value === 'string') : [],
+        pickupLocations: Array.isArray(result?.pickupLocations) ? result.pickupLocations.filter((value): value is string => typeof value === 'string') : [],
+        dropoffLocations: Array.isArray(result?.dropoffLocations) ? result.dropoffLocations.filter((value): value is string => typeof value === 'string') : [],
+      }
+    },
+    staleTime: 60 * 1000,
+  })
+  return { suggestions: query.data ?? EMPTY_ORDER_FIELD_SUGGESTIONS, isLoading: query.isLoading }
 }
 
 /**

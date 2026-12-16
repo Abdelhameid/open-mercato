@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from '@open-mercato/ui/primitives/dialog'
 import { apiCallOrThrow } from '@open-mercato/ui/backend/utils/apiCall'
+import { useGuardedMutation } from '@open-mercato/ui/backend/injection/useGuardedMutation'
 import { fetchCrudList } from '@open-mercato/ui/backend/utils/crud'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 
@@ -41,6 +42,9 @@ const FIELD_CLASS =
 const TEXTAREA_CLASS =
   'min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring'
 const LABEL_CLASS = 'text-sm font-medium text-foreground'
+const MUTATION_CONTEXT_ID = 'fleet_management.vehicle_assignment'
+const FLEET_VEHICLE_RESOURCE_KIND = 'fleet_management:fleet_vehicle'
+const FLEET_ASSIGNMENT_RESOURCE_KIND = 'fleet_management:fleet_vehicle_assignment'
 
 /**
  * Records custody changes for one vehicle against the assignment command endpoints.
@@ -66,6 +70,15 @@ export function VehicleAssignmentDialog({
   const [notes, setNotes] = React.useState('')
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const { runMutation, retryLastMutation } = useGuardedMutation<{
+    formId: string
+    resourceKind: string
+    resourceId?: string
+    retryLastMutation: () => Promise<boolean>
+  }>({
+    contextId: MUTATION_CONTEXT_ID,
+    blockedMessage: t('ui.forms.flash.saveBlocked', 'Save blocked by validation'),
+  })
 
   const mode = isInCustody ? 'return' : 'handover'
 
@@ -108,16 +121,20 @@ export function VehicleAssignmentDialog({
     try {
       const headers = { 'content-type': 'application/json' }
       if (mode === 'handover') {
-        await apiCallOrThrow('/api/fleet_management/assignments/handover', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            vehicleId,
-            employeeId,
-            handoverOdometer: Number(odometer),
-            ...(dueReturnAt ? { dueReturnAt: new Date(dueReturnAt).toISOString() } : {}),
-            ...(notes.trim().length > 0 ? { custodyNotes: notes.trim() } : {}),
+        await runMutation<Awaited<ReturnType<typeof apiCallOrThrow>>>({
+          operation: () => apiCallOrThrow('/api/fleet_management/assignments/handover', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              vehicleId,
+              employeeId,
+              handoverOdometer: Number(odometer),
+              ...(dueReturnAt ? { dueReturnAt: new Date(dueReturnAt).toISOString() } : {}),
+              ...(notes.trim().length > 0 ? { custodyNotes: notes.trim() } : {}),
+            }),
           }),
+          mutationPayload: { operation: 'assignments.handover', vehicleId },
+          context: { formId: MUTATION_CONTEXT_ID, resourceKind: FLEET_VEHICLE_RESOURCE_KIND, resourceId: vehicleId, retryLastMutation },
         })
       } else {
         const openAssignments = await fetchCrudList<AssignmentRow>('fleet_management/assignments', {
@@ -129,15 +146,18 @@ export function VehicleAssignmentDialog({
         if (!assignment) {
           throw new Error(t('fleet_management.assignments.errors.noOpenCustody', 'This vehicle has no open custody record.'))
         }
-        await apiCallOrThrow('/api/fleet_management/assignments/return', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            id: assignment.id,
-            returnOdometer: Number(odometer),
-            ...(notes.trim().length > 0 ? { custodyNotes: notes.trim() } : {}),
+        await runMutation<Awaited<ReturnType<typeof apiCallOrThrow>>>({
+          operation: () => apiCallOrThrow('/api/fleet_management/assignments/return', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              id: assignment.id,
+              returnOdometer: Number(odometer),
+              ...(notes.trim().length > 0 ? { custodyNotes: notes.trim() } : {}),
+            }),
           }),
-
+          mutationPayload: { operation: 'assignments.return', id: assignment.id },
+          context: { formId: MUTATION_CONTEXT_ID, resourceKind: FLEET_ASSIGNMENT_RESOURCE_KIND, resourceId: assignment.id, retryLastMutation },
         })
       }
       setOpen(false)

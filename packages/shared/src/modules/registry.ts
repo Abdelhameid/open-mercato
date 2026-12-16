@@ -63,6 +63,8 @@ export type PageMetadata = {
   pagePriority?: number
   icon?: ReactNode
   navHidden?: boolean
+  // Keep this item's sidebar children visible even when the user is on another route.
+  navExpanded?: boolean
   // Dynamic flags
   visible?: (ctx: RouteVisibilityContext) => boolean | Promise<boolean>
   enabled?: (ctx: RouteVisibilityContext) => boolean | Promise<boolean>
@@ -115,6 +117,7 @@ export type ModuleRoute = {
   order?: number
   priority?: number
   navHidden?: boolean
+  navExpanded?: boolean
   visible?: (ctx: RouteVisibilityContext) => boolean | Promise<boolean>
   enabled?: (ctx: RouteVisibilityContext) => boolean | Promise<boolean>
   breadcrumb?: Array<{ label: string; labelKey?: string; href?: string }>

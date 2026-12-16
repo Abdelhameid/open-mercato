@@ -19,6 +19,9 @@ export type MaritalStatus = (typeof MARITAL_STATUSES)[number]
 export const PAYROLL_CYCLES = ['monthly', 'semi_monthly', 'weekly'] as const
 export type PayrollCycle = (typeof PAYROLL_CYCLES)[number]
 
+export const DRIVER_LICENSE_TYPES = ['private', 'public', 'heavy_equipment', 'motorcycle'] as const
+export type DriverLicenseType = (typeof DRIVER_LICENSE_TYPES)[number]
+
 export const ATTENDANCE_STATUSES = ['present', 'absent', 'late', 'on_leave', 'holiday'] as const
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number]
 
@@ -248,11 +251,23 @@ export class HrDriverProfile {
   @Property({ name: 'license_type', type: 'text', nullable: true })
   licenseType?: string | null
 
+  @Property({ name: 'license_issue_date', type: 'date', nullable: true })
+  licenseIssueDate?: Date | null
+
   @Property({ name: 'license_expiry', type: 'date' })
   licenseExpiry!: Date
 
   @Property({ name: 'medical_check_expiry', type: 'date', nullable: true })
   medicalCheckExpiry?: Date | null
+
+  @Property({ name: 'operation_card_number', type: 'text', nullable: true })
+  operationCardNumber?: string | null
+
+  @Property({ name: 'operation_card_issue_date', type: 'date', nullable: true })
+  operationCardIssueDate?: Date | null
+
+  @Property({ name: 'operation_card_expiry', type: 'date', nullable: true })
+  operationCardExpiry?: Date | null
 
   @Property({ name: 'years_of_experience', type: 'integer', nullable: true })
   yearsOfExperience?: number | null

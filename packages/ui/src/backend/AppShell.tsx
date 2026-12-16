@@ -113,6 +113,7 @@ export type AppShellProps = {
       iconMarkup?: string
       enabled?: boolean
       hidden?: boolean
+      expanded?: boolean
       pageContext?: 'main' | 'admin' | 'settings' | 'profile'
       children?: {
         id?: string
@@ -1228,7 +1229,7 @@ function AppShellBody({ productName, logo, email, canManageUpgradeActions = fals
                                 const childItems = navQueryActive ? matchingChildItems : allChildItems
                                 const showChildren = navQueryActive
                                   ? matchingChildItems.length > 0
-                                  : (!!pathname && allChildItems.length > 0 && pathname.startsWith(i.href))
+                                  : (allChildItems.length > 0 && (i.expanded === true || (!!pathname && pathname.startsWith(i.href))))
                                 const hasActiveChild = !!(pathname && allChildItems.some((c) => pathname.startsWith(c.href)))
                                 const isParentActive = (pathname === i.href) || (!navQueryActive && showChildren && !hasActiveChild)
                                 const base = compact ? 'w-10 h-10 justify-center' : 'w-full px-3 py-2 gap-2'

@@ -27,6 +27,27 @@ describe('freight order payload', () => {
     const values = { ...buildOrderFormDefaults(), customerId: snapshot.id, cargoDescription: 'Steel', pickupLocation: 'Riyadh', dropoffLocation: 'Dammam', agreedAmountNet: '1' }
     expect(() => toOrderPayload(values, null, t)).toThrow(/Choose a customer/)
   })
+
+  it('sends map-picked coordinates as address snapshots and omits them when no pin is set', () => {
+    const base = { ...buildOrderFormDefaults(), customerId: snapshot.id, cargoDescription: 'Steel', pickupLocation: 'Riyadh', dropoffLocation: 'Dammam', agreedAmountNet: '1' }
+    expect(toOrderPayload(base, snapshot, t).pickupAddressSnapshot).toBeNull()
+    const pinned = {
+      ...base,
+      pickupLatitude: '24.7136',
+      pickupLongitude: '46.6753',
+      dropoffLatitude: '26.4207',
+      dropoffLongitude: '50.0888',
+    }
+    const payload = toOrderPayload(pinned, snapshot, t)
+    expect(payload.pickupAddressSnapshot).toEqual({ latitude: 24.7136, longitude: 46.6753, source: 'map' })
+    expect(payload.dropoffAddressSnapshot).toEqual({ latitude: 26.4207, longitude: 50.0888, source: 'map' })
+  })
+
+  it('ignores incomplete or out-of-range coordinates', () => {
+    const base = { ...buildOrderFormDefaults(), customerId: snapshot.id, cargoDescription: 'Steel', pickupLocation: 'Riyadh', dropoffLocation: 'Dammam', agreedAmountNet: '1' }
+    expect(toOrderPayload({ ...base, pickupLatitude: '24.7', pickupLongitude: '' }, snapshot, t).pickupAddressSnapshot).toBeNull()
+    expect(toOrderPayload({ ...base, pickupLatitude: '120', pickupLongitude: '46.6' }, snapshot, t).pickupAddressSnapshot).toBeNull()
+  })
 })
 
 describe('freight contract payload', () => {

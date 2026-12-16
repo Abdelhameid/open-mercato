@@ -71,6 +71,7 @@ export const openApi: OpenApiRouteDoc = {
             status: z.string(),
             licenseNumber: z.string(),
             licenseExpiry: z.string().nullable(),
+            operationCardExpiry: z.string().nullable(),
           })),
         }),
       }],

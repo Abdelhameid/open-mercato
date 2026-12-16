@@ -85,6 +85,7 @@ export interface ModulePageMetadata {
   requireFeatures?: string[]
   requireCustomerFeatures?: string[]
   navHidden?: boolean
+  navExpanded?: boolean
   navGroup?: string
   navGroupKey?: string
   navOrder?: number
@@ -1486,6 +1487,8 @@ function readPageMetadata(sourceFile: ts.SourceFile): ModulePageMetadata | undef
   }
   const navHidden = readBooleanPropertyInitializer(metadata, 'navHidden')
   if (navHidden !== undefined) result.navHidden = navHidden
+  const navExpanded = readBooleanPropertyInitializer(metadata, 'navExpanded')
+  if (navExpanded !== undefined) result.navExpanded = navExpanded
   const navGroup = readAliasedStringProperty(metadata, 'pageGroup', 'group')
   if (navGroup) result.navGroup = navGroup
   const navGroupKey = readAliasedStringProperty(metadata, 'pageGroupKey', 'groupKey')

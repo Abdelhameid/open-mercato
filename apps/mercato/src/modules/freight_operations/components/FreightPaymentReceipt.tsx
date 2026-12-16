@@ -112,7 +112,7 @@ export default function FreightPaymentReceipt({ id }: { id: string }) {
       <RecordNotFoundState
         label={t('freight_operations.payments.receipt.notFound', 'Payment not found.')}
         backHref="/backend/freight"
-        backLabel={t('freight_operations.payments.receipt.back', 'Back to freight')}
+        backLabel={t('freight_operations.payments.receipt.back', 'Back to land transportation')}
       />
     )
   }

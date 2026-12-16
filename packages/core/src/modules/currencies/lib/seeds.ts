@@ -22,7 +22,7 @@ const SEED_CURRENCIES: CurrencySeed[] = [
     symbol: '$',
     decimalSeparator: '.',
     thousandsSeparator: ',',
-    isBase: true,
+    isBase: false,
     isActive: true,
   },
   {
@@ -112,7 +112,7 @@ const SEED_CURRENCIES: CurrencySeed[] = [
     symbol: 'ر.س',
     decimalSeparator: '.',
     thousandsSeparator: ',',
-    isBase: false,
+    isBase: true,
     isActive: true,
   },
   {

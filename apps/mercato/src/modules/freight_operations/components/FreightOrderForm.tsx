@@ -6,8 +6,20 @@ import { ErrorMessage, RecordNotFoundState } from '@open-mercato/ui/backend/deta
 import { createCrud, deleteCrud, fetchCrudList, updateCrud } from '@open-mercato/ui/backend/utils/crud'
 import { withFlash } from '@open-mercato/ui/backend/utils/flash'
 import { createCrudFormError } from '@open-mercato/ui/backend/utils/serverErrors'
-import { useT } from '@open-mercato/shared/lib/i18n/context'
-import { useCustomerOptions, usePortOptions, type FreightCustomerSnapshot, type FreightPortOption } from './freightOptions'
+import { useLocale, useT } from '@open-mercato/shared/lib/i18n/context'
+import { buildCountryOptions } from '@open-mercato/shared/lib/location/countries'
+import {
+  LOCATION_CITY_SUGGESTIONS,
+  SHIPPING_LINE_SUGGESTIONS,
+  useCustomerOptions,
+  useOrderFieldSuggestions,
+  usePortOptions,
+  type FreightCustomerOption,
+  type FreightCustomerSnapshot,
+  type FreightPortOption,
+} from './freightOptions'
+import { OrderExtractionField } from './OrderExtractionField'
+import { OrderLocationField } from './OrderLocationField'
 import type { FreightOrderRow } from './FreightOrdersTable'
 import { LIST_HREF } from './orderListMeta'
 import { ORDER_TYPE_VALUES } from '../lib/freightEnums'
@@ -19,6 +31,37 @@ const RESOURCE = 'freight_operations/orders'
 
 export const TRUCK_TYPE_VALUES = ['flatbed', 'curtain_side', 'refrigerated', 'tanker', 'tipper', 'lowbed', 'other'] as const
 export const CARGO_UNIT_VALUES = ['trip', 'ton', 'kg', 'm3', 'pallet', 'container', 'other'] as const
+
+const IMPORT_ORIGIN_PRIORITY = ['CN', 'AE', 'IN', 'TR', 'EG', 'US', 'DE', 'GB', 'IT', 'ES', 'FR', 'KR', 'JP']
+
+type FieldOption = { value: string; label: string }
+
+type OrderFieldConfig = {
+  ports: FreightPortOption[]
+  customers: FreightCustomerOption[]
+  countryOptions: FieldOption[]
+  importerOptions: FieldOption[]
+  shippingLineOptions: FieldOption[]
+  vesselOptions: FieldOption[]
+  pickupSuggestions: string[]
+  dropoffSuggestions: string[]
+}
+
+function uniqueStrings(values: Array<string | null | undefined>): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const value of values) {
+    const trimmed = typeof value === 'string' ? value.trim() : ''
+    if (!trimmed || seen.has(trimmed)) continue
+    seen.add(trimmed)
+    result.push(trimmed)
+  }
+  return result
+}
+
+function toFieldOptions(values: string[]): FieldOption[] {
+  return values.map((value) => ({ value, label: value }))
+}
 
 export type OrderFormValues = {
   id: string
@@ -49,6 +92,10 @@ export type OrderFormValues = {
   temperatureMaxC: string
   pickupLocation: string
   dropoffLocation: string
+  pickupLatitude: string
+  pickupLongitude: string
+  dropoffLatitude: string
+  dropoffLongitude: string
   requestedPickupAt: string
   requestedDeliveryAt: string
   truckTypeRequired: string
@@ -84,9 +131,29 @@ function textOf(value: unknown): string {
   return value === null || value === undefined ? '' : String(value)
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
+}
+
+function coordinateText(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function buildLocationSnapshot(latitudeText: string, longitudeText: string): Record<string, unknown> | null {
+  if (!latitudeText.trim() || !longitudeText.trim()) return null
+  const latitude = Number(latitudeText)
+  const longitude = Number(longitudeText)
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null
+  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null
+  return { latitude, longitude, source: 'map' }
+}
+
 export function toOrderFormValues(row: FreightOrderRow): OrderFormValues {
   const raw = row as unknown as Record<string, unknown>
   const blIssueDate = textOf(raw.bl_issue_date)
+  const pickupSnapshot = asRecord(raw.pickup_address_snapshot)
+  const dropoffSnapshot = asRecord(raw.dropoff_address_snapshot)
   return {
     id: row.id,
     customerId: row.customer_id ?? '',
@@ -116,6 +183,10 @@ export function toOrderFormValues(row: FreightOrderRow): OrderFormValues {
     temperatureMaxC: textOf((row as unknown as Record<string, unknown>).temperature_max_c),
     pickupLocation: textOf(row.pickup_location),
     dropoffLocation: textOf(row.dropoff_location),
+    pickupLatitude: coordinateText(pickupSnapshot?.latitude),
+    pickupLongitude: coordinateText(pickupSnapshot?.longitude),
+    dropoffLatitude: coordinateText(dropoffSnapshot?.latitude),
+    dropoffLongitude: coordinateText(dropoffSnapshot?.longitude),
     requestedPickupAt: toDateTimeLocal(row.requested_pickup_at),
     requestedDeliveryAt: toDateTimeLocal((row as unknown as Record<string, unknown>).requested_delivery_at as string | null),
     truckTypeRequired: textOf(row.truck_type_required) || 'other',
@@ -159,6 +230,10 @@ export function buildOrderFormDefaults(id = ''): OrderFormValues {
     temperatureMaxC: '',
     pickupLocation: '',
     dropoffLocation: '',
+    pickupLatitude: '',
+    pickupLongitude: '',
+    dropoffLatitude: '',
+    dropoffLongitude: '',
     requestedPickupAt: '',
     requestedDeliveryAt: '',
     truckTypeRequired: 'other',
@@ -236,6 +311,8 @@ export function toOrderPayload(
     temperatureMaxC: values.cargoRefrigerated ? optional(values.temperatureMaxC) : null,
     pickupLocation: values.pickupLocation.trim(),
     dropoffLocation: values.dropoffLocation.trim(),
+    pickupAddressSnapshot: buildLocationSnapshot(values.pickupLatitude, values.pickupLongitude),
+    dropoffAddressSnapshot: buildLocationSnapshot(values.dropoffLatitude, values.dropoffLongitude),
     ...(pickupAt ? { requestedPickupAt: pickupAt } : {}),
     ...(deliveryAt ? { requestedDeliveryAt: deliveryAt } : {}),
     truckTypeRequired: values.truckTypeRequired || 'other',
@@ -254,10 +331,25 @@ function useOrderFields(
   t: Translate,
   customerOptions: Array<{ value: string; label: string }>,
   portOptions: Array<{ value: string; label: string }>,
+  config: OrderFieldConfig,
 ): CrudField[] {
   return React.useMemo<CrudField[]>(() => {
     const portImport = { field: 'orderType', equals: 'port_import' } as const
     return [
+    {
+      id: 'documentExtraction',
+      label: t('freight_operations.orders.extraction.title', 'Auto-fill from Bill of Lading'),
+      type: 'custom',
+      component: ({ values, setFormValue, disabled }) => (
+        <OrderExtractionField
+          ports={config.ports}
+          customers={config.customers}
+          values={values}
+          setFormValue={setFormValue}
+          disabled={disabled}
+        />
+      ),
+    },
     {
       id: 'orderType',
       label: t('freight_operations.orders.form.fields.orderType', 'Order type'),
@@ -291,22 +383,31 @@ function useOrderFields(
     {
       id: 'importerName',
       label: t('freight_operations.orders.form.fields.importerName', 'Importer'),
-      type: 'text',
+      type: 'combobox',
       layout: 'half',
+      options: config.importerOptions,
+      allowCustomValues: true,
+      placeholder: t('freight_operations.orders.form.fields.importerPlaceholder', 'Choose a customer or type the importer name'),
       visibleWhen: portImport,
     },
     {
       id: 'shippingLine',
       label: t('freight_operations.orders.form.fields.shippingLine', 'Shipping line'),
-      type: 'text',
+      type: 'combobox',
       layout: 'half',
+      options: config.shippingLineOptions,
+      allowCustomValues: true,
+      placeholder: t('freight_operations.orders.form.fields.shippingLinePlaceholder', 'Choose or type the shipping line'),
       visibleWhen: portImport,
     },
     {
       id: 'vesselName',
       label: t('freight_operations.orders.form.fields.vesselName', 'Vessel'),
-      type: 'text',
+      type: 'combobox',
       layout: 'half',
+      options: config.vesselOptions,
+      allowCustomValues: true,
+      placeholder: t('freight_operations.orders.form.fields.vesselPlaceholder', 'Choose or type the vessel'),
       visibleWhen: portImport,
     },
     {
@@ -319,9 +420,11 @@ function useOrderFields(
     {
       id: 'countryOfOrigin',
       label: t('freight_operations.orders.form.fields.countryOfOrigin', 'Country of origin'),
-      type: 'text',
+      type: 'combobox',
       layout: 'half',
-      description: t('freight_operations.orders.form.fields.countryOfOriginHelp', 'Two-letter ISO country code, e.g. CN.'),
+      options: config.countryOptions,
+      allowCustomValues: false,
+      description: t('freight_operations.orders.form.fields.countryOfOriginHelp', 'Search by country name or ISO code.'),
       visibleWhen: portImport,
     },
     {
@@ -457,16 +560,48 @@ function useOrderFields(
     {
       id: 'pickupLocation',
       label: t('freight_operations.orders.form.fields.pickupLocation', 'Pickup location'),
-      type: 'text',
+      type: 'custom',
       required: true,
       layout: 'half',
+      component: ({ id, value, setValue, values, setFormValue, disabled }) => (
+        <OrderLocationField
+          id={id}
+          value={typeof value === 'string' ? value : ''}
+          onChange={(next) => setValue(next)}
+          latitude={textOf(values?.pickupLatitude)}
+          longitude={textOf(values?.pickupLongitude)}
+          onCoordinatesChange={(latitude, longitude) => {
+            setFormValue?.('pickupLatitude', latitude)
+            setFormValue?.('pickupLongitude', longitude)
+          }}
+          suggestions={config.pickupSuggestions}
+          placeholder={t('freight_operations.orders.form.fields.locationPlaceholder', 'City, port or address')}
+          disabled={disabled}
+        />
+      ),
     },
     {
       id: 'dropoffLocation',
       label: t('freight_operations.orders.form.fields.dropoffLocation', 'Drop-off location'),
-      type: 'text',
+      type: 'custom',
       required: true,
       layout: 'half',
+      component: ({ id, value, setValue, values, setFormValue, disabled }) => (
+        <OrderLocationField
+          id={id}
+          value={typeof value === 'string' ? value : ''}
+          onChange={(next) => setValue(next)}
+          latitude={textOf(values?.dropoffLatitude)}
+          longitude={textOf(values?.dropoffLongitude)}
+          onCoordinatesChange={(latitude, longitude) => {
+            setFormValue?.('dropoffLatitude', latitude)
+            setFormValue?.('dropoffLongitude', longitude)
+          }}
+          suggestions={config.dropoffSuggestions}
+          placeholder={t('freight_operations.orders.form.fields.locationPlaceholder', 'City, port or address')}
+          disabled={disabled}
+        />
+      ),
     },
     {
       id: 'requestedPickupAt',
@@ -525,11 +660,17 @@ function useOrderFields(
       type: 'textarea',
     },
     ]
-  }, [customerOptions, portOptions, t])
+  }, [config, customerOptions, portOptions, t])
 }
 
 function useOrderGroups(t: Translate): CrudFormGroup[] {
   return React.useMemo<CrudFormGroup[]>(() => [
+    {
+      id: 'extraction',
+      title: t('freight_operations.orders.form.groups.extraction', 'Document extraction'),
+      column: 1,
+      fields: ['documentExtraction'],
+    },
     {
       id: 'customer',
       title: t('freight_operations.orders.form.groups.customer', 'Customer'),
@@ -571,11 +712,64 @@ function useOrderGroups(t: Translate): CrudFormGroup[] {
   ], [t])
 }
 
+function useOrderFormOptions() {
+  const locale = useLocale()
+  const { customers, options: customerOptions, toSnapshot } = useCustomerOptions()
+  const { options: portOptions, ports, byId: portsById } = usePortOptions()
+  const { suggestions } = useOrderFieldSuggestions()
+  const countryOptions = React.useMemo<FieldOption[]>(
+    () => buildCountryOptions({ locale, priority: IMPORT_ORIGIN_PRIORITY }).map((option) => ({
+      value: option.code,
+      label: `${option.label} (${option.code})`,
+    })),
+    [locale],
+  )
+  const importerOptions = React.useMemo<FieldOption[]>(
+    () => toFieldOptions(uniqueStrings([...customers.map((customer) => customer.displayName), ...suggestions.importers])),
+    [customers, suggestions.importers],
+  )
+  const shippingLineOptions = React.useMemo<FieldOption[]>(
+    () => toFieldOptions(uniqueStrings([...SHIPPING_LINE_SUGGESTIONS, ...suggestions.shippingLines])),
+    [suggestions.shippingLines],
+  )
+  const vesselOptions = React.useMemo<FieldOption[]>(
+    () => toFieldOptions(uniqueStrings(suggestions.vesselNames)),
+    [suggestions.vesselNames],
+  )
+  const pickupSuggestions = React.useMemo(
+    () => uniqueStrings([...LOCATION_CITY_SUGGESTIONS, ...suggestions.pickupLocations]),
+    [suggestions.pickupLocations],
+  )
+  const dropoffSuggestions = React.useMemo(
+    () => uniqueStrings([...LOCATION_CITY_SUGGESTIONS, ...suggestions.dropoffLocations]),
+    [suggestions.dropoffLocations],
+  )
+  const fieldConfig = React.useMemo<OrderFieldConfig>(() => ({
+    ports,
+    customers,
+    countryOptions,
+    importerOptions,
+    shippingLineOptions,
+    vesselOptions,
+    pickupSuggestions,
+    dropoffSuggestions,
+  }), [
+    ports,
+    customers,
+    countryOptions,
+    importerOptions,
+    shippingLineOptions,
+    vesselOptions,
+    pickupSuggestions,
+    dropoffSuggestions,
+  ])
+  return { customerOptions, toSnapshot, portOptions, portsById, fieldConfig }
+}
+
 export function OrderCreateForm() {
   const t = useT()
-  const { options: customerOptions, toSnapshot } = useCustomerOptions()
-  const { options: portOptions, byId: portsById } = usePortOptions()
-  const fields = useOrderFields(t, customerOptions, portOptions)
+  const { customerOptions, toSnapshot, portOptions, portsById, fieldConfig } = useOrderFormOptions()
+  const fields = useOrderFields(t, customerOptions, portOptions, fieldConfig)
   const groups = useOrderGroups(t)
   const successRedirect = React.useMemo(
     () => withFlash(LIST_HREF, t('freight_operations.orders.form.flash.saved', 'Order saved.'), 'success'),
@@ -584,7 +778,7 @@ export function OrderCreateForm() {
 
   return (
     <CrudForm<OrderFormValues>
-      title={t('freight_operations.orders.form.create.title', 'New freight order')}
+      title={t('freight_operations.orders.form.create.title', 'New land transportation order')}
       titleHeadingLevel={1}
       backHref={LIST_HREF}
       entityId={ENTITY_ID}
@@ -603,9 +797,8 @@ export function OrderCreateForm() {
 
 export function OrderEditForm({ id }: { id: string }) {
   const t = useT()
-  const { options: customerOptions, toSnapshot } = useCustomerOptions()
-  const { options: portOptions, byId: portsById } = usePortOptions()
-  const fields = useOrderFields(t, customerOptions, portOptions)
+  const { customerOptions, toSnapshot, portOptions, portsById, fieldConfig } = useOrderFormOptions()
+  const fields = useOrderFields(t, customerOptions, portOptions, fieldConfig)
   const groups = useOrderGroups(t)
   const [initial, setInitial] = React.useState<OrderFormValues | null>(null)
   const [loading, setLoading] = React.useState(true)
@@ -667,7 +860,7 @@ export function OrderEditForm({ id }: { id: string }) {
 
   return (
     <CrudForm<OrderFormValues>
-      title={t('freight_operations.orders.form.edit.title', 'Edit freight order')}
+      title={t('freight_operations.orders.form.edit.title', 'Edit land transportation order')}
       titleHeadingLevel={1}
       backHref={LIST_HREF}
       entityId={ENTITY_ID}

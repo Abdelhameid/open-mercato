@@ -64,7 +64,7 @@ export default function CreateSalesDocumentPage() {
       const lineEndpoint = kind === 'order' ? '/api/sales/order-lines' : '/api/sales/quote-lines'
       const currencyCode = typeof inboxDraft.payload.currencyCode === 'string'
         ? inboxDraft.payload.currencyCode.trim().toUpperCase()
-        : 'USD'
+        : 'SAR'
 
       for (const [index, item] of lineItems.entries()) {
         try {

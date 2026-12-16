@@ -188,7 +188,7 @@ describe('SalesDocumentForm default currency', () => {
     expect(priceKindCall![0]).toContain('isActive=true')
   })
 
-  it('uses fetched currency as the form default instead of USD', async () => {
+  it('uses fetched currency as the form default instead of SAR', async () => {
     render(<SalesDocumentForm onCreated={jest.fn()} initialKind="order" />)
 
     await waitFor(() => {
@@ -196,7 +196,7 @@ describe('SalesDocumentForm default currency', () => {
     })
   })
 
-  it('falls back to USD when price kinds API returns no results', async () => {
+  it('falls back to SAR when price kinds API returns no results', async () => {
     mockApiCall.mockImplementation((url: string) => {
       if (typeof url === 'string' && url.includes('/api/catalog/price-kinds')) {
         return Promise.resolve({ ok: true, result: { items: [] } })
@@ -212,10 +212,10 @@ describe('SalesDocumentForm default currency', () => {
       )
     })
 
-    expect(capturedInitialValues?.currencyCode).toBe('USD')
+    expect(capturedInitialValues?.currencyCode).toBe('SAR')
   })
 
-  it('falls back to USD when price kinds API fails', async () => {
+  it('falls back to SAR when price kinds API fails', async () => {
     mockApiCall.mockImplementation((url: string) => {
       if (typeof url === 'string' && url.includes('/api/catalog/price-kinds')) {
         return Promise.reject(new Error('network error'))
@@ -231,7 +231,7 @@ describe('SalesDocumentForm default currency', () => {
       )
     })
 
-    expect(capturedInitialValues?.currencyCode).toBe('USD')
+    expect(capturedInitialValues?.currencyCode).toBe('SAR')
   })
 
   it('prefers inboxPreFill currency over the fetched default', async () => {

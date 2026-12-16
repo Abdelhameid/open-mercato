@@ -249,7 +249,7 @@ export default function FreightTripsTable() {
   return (
     <>
       <DataTable
-        title={t('freight_operations.trips.page.title', 'Freight trips')}
+        title={t('freight_operations.trips.page.title', 'Land Transportation trips')}
         titleHeadingLevel={1}
         actions={(
           <Button asChild>

@@ -31,7 +31,7 @@ export type RentalCustomerSnapshot = {
 export type TransportReference = {
   available: boolean
   vehicles: Array<{ id: string; plateNumber: string; make: string; model: string; status: string }>
-  drivers: Array<{ id: string; fullName: string; phone: string; status: string; licenseNumber: string; licenseExpiry: string | null }>
+  drivers: Array<{ id: string; fullName: string; phone: string; status: string; licenseNumber: string; licenseExpiry: string | null; operationCardExpiry?: string | null }>
 }
 
 // Stable fallback references so the option memos below do not re-run on every

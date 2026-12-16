@@ -32,7 +32,13 @@ export type DriverRow = {
   full_name: string
   national_id: string
   license_number: string
+  license_type?: string | null
+  license_issue_date?: string | null
   license_expiry: string
+  medical_check_expiry?: string | null
+  operation_card_number?: string | null
+  operation_card_issue_date?: string | null
+  operation_card_expiry?: string | null
   phone: string
   status: DriverStatus
   updated_at?: string | null
@@ -44,6 +50,19 @@ const STATUS_FALLBACKS: Record<DriverStatus, string> = {
   on_trip: 'On a trip',
   on_leave: 'On leave',
   suspended: 'Suspended',
+}
+
+const LICENSE_TYPE_FALLBACKS: Record<string, string> = {
+  private: 'Private',
+  public: 'Public',
+  heavy_equipment: 'Heavy equipment',
+  motorcycle: 'Motorcycle',
+}
+
+function licenseTypeLabel(t: ReturnType<typeof useT>, value: string | null | undefined): string | null {
+  const code = typeof value === 'string' ? value.trim() : ''
+  if (!code) return null
+  return t(`transport_operations.drivers.licenseTypes.${code}`, LICENSE_TYPE_FALLBACKS[code] ?? code)
 }
 
 export default function TransportDriversTable() {
@@ -102,7 +121,15 @@ export default function TransportDriversTable() {
       id: 'license',
       header: t('transport_operations.drivers.columns.license', 'Licence'),
       enableSorting: false,
-      cell: ({ row }) => <span className="font-mono text-xs">{row.original.license_number || '—'}</span>,
+      cell: ({ row }) => {
+        const typeLabel = licenseTypeLabel(t, row.original.license_type)
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span className="font-mono text-xs">{row.original.license_number || '—'}</span>
+            {typeLabel ? <span className="text-xs text-muted-foreground">{typeLabel}</span> : null}
+          </div>
+        )
+      },
       meta: { priority: 2 },
     },
     {
@@ -110,6 +137,20 @@ export default function TransportDriversTable() {
       header: t('transport_operations.drivers.columns.licenseExpiry', 'Licence expiry'),
       cell: ({ row }) => <ExpiryCell value={row.original.license_expiry} />,
       meta: { priority: 1 },
+    },
+    {
+      id: 'operation_card',
+      header: t('transport_operations.drivers.columns.operationCard', 'Operation card'),
+      enableSorting: false,
+      cell: ({ row }) => (
+        <div className="flex flex-col gap-0.5">
+          <span className="font-mono text-xs">{row.original.operation_card_number || '—'}</span>
+          {row.original.operation_card_expiry ? (
+            <ExpiryCell value={row.original.operation_card_expiry} />
+          ) : null}
+        </div>
+      ),
+      meta: { priority: 3 },
     },
     {
       accessorKey: 'status',
@@ -137,6 +178,9 @@ export default function TransportDriversTable() {
         titleHeadingLevel={1}
         actions={(
           <div className="flex items-center gap-2">
+            <Button asChild variant="outline">
+              <Link href="/backend/driver">{t('transport_operations.drivers.actions.driverApp', 'Driver app')}</Link>
+            </Button>
             <Button type="button" variant="outline" onClick={() => setImportOpen(true)}>
               {t('transport_operations.drivers.actions.import', 'Import')}
             </Button>

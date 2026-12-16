@@ -29,6 +29,7 @@ export type TransportService = {
 type DriverAvailability = {
   status: 'available' | 'on_trip' | 'on_leave' | 'suspended'
   licenseExpiry: string | Date
+  operationCardExpiry: string | Date | null
 }
 
 function isMissingRelationError(err: unknown): boolean {
@@ -48,8 +49,8 @@ export async function findDriverAvailability(
   driverId: string,
 ): Promise<DriverAvailability | null> {
   try {
-    const rows = await em.getConnection().execute<Array<{ status: DriverAvailability['status']; license_expiry: string | Date }>>(
-      `select p.license_expiry,
+    const rows = await em.getConnection().execute<Array<{ status: DriverAvailability['status']; license_expiry: string | Date; operation_card_expiry: string | Date | null }>>(
+      `select p.license_expiry, p.operation_card_expiry,
         case
           when e.status in ('suspended', 'terminated') then 'suspended'
           when e.status = 'on_leave' then 'on_leave'
@@ -71,7 +72,7 @@ export async function findDriverAvailability(
     )
     const row = rows[0]
     if (!row) return null
-    return { status: row.status, licenseExpiry: row.license_expiry }
+    return { status: row.status, licenseExpiry: row.license_expiry, operationCardExpiry: row.operation_card_expiry ?? null }
   } catch (err) {
     if (isMissingRelationError(err)) return null
     throw err
@@ -103,6 +104,9 @@ export async function assertTripAssignmentAvailable(
   if (new Date(driver.licenseExpiry).getTime() < Date.now()) {
     return raiseTransportError(409, 'driver_license_expired', 'The selected driver has an expired license.')
   }
+  if (driver.operationCardExpiry && new Date(driver.operationCardExpiry).getTime() < Date.now()) {
+    return raiseTransportError(409, 'driver_operation_card_expired', 'The selected driver has an expired operation card.')
+  }
 
   const overlapping = await em.findOne(TransportTripSchedule, {
     ...scoped,
@@ -133,7 +137,7 @@ export function createTransportService(em: EntityManager): TransportService {
                      where t.driver_id = p.id and t.status = 'in_progress' and t.deleted_at is null
                    )
                )::int as available,
-               count(*) filter (where p.license_expiry <= ?)::int as expiring
+               count(*) filter (where p.license_expiry <= ? or (p.operation_card_expiry is not null and p.operation_card_expiry <= ?))::int as expiring
              from hr_driver_profiles p
              join hr_employees e
                on e.id = p.employee_id
@@ -141,7 +145,7 @@ export function createTransportService(em: EntityManager): TransportService {
               and e.organization_id = p.organization_id
              where p.tenant_id = ? and p.organization_id = ?
                and p.deleted_at is null and e.deleted_at is null`,
-            [licenseCutoff.toISOString().slice(0, 10), scope.tenantId, scope.organizationId],
+            [licenseCutoff.toISOString().slice(0, 10), licenseCutoff.toISOString().slice(0, 10), scope.tenantId, scope.organizationId],
           )
           return { available: Number(rows[0]?.available ?? 0), expiring: Number(rows[0]?.expiring ?? 0) }
         } catch (err) {

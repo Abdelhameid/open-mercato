@@ -15,8 +15,28 @@ export const DRIVER_IMPORT_COLUMNS: Record<string, ImportColumnSpec> = {
   fullName: { aliases: ['fullName', 'full_name', 'name', 'driver', 'driver_name'] },
   nationalId: { aliases: ['nationalId', 'national_id', 'id_number', 'national_id_number', 'iqama'] },
   licenseNumber: { aliases: ['licenseNumber', 'license_number', 'license', 'licence', 'licence_number'] },
+  licenseType: { aliases: ['licenseType', 'license_type', 'licence_type'] },
+  licenseIssueDate: {
+    aliases: ['licenseIssueDate', 'license_issue_date', 'licence_issue_date'],
+    kind: 'date',
+  },
   licenseExpiry: {
     aliases: ['licenseExpiry', 'license_expiry', 'license_expiry_date', 'licence_expiry', 'expiry'],
+    kind: 'date',
+  },
+  medicalCheckExpiry: {
+    aliases: ['medicalCheckExpiry', 'medical_check_expiry', 'medical_expiry', 'medical_expiry_date'],
+    kind: 'date',
+  },
+  operationCardNumber: {
+    aliases: ['operationCardNumber', 'operation_card_number', 'operation_card', 'operation_card_no'],
+  },
+  operationCardIssueDate: {
+    aliases: ['operationCardIssueDate', 'operation_card_issue_date'],
+    kind: 'date',
+  },
+  operationCardExpiry: {
+    aliases: ['operationCardExpiry', 'operation_card_expiry', 'operation_card_expiry_date'],
     kind: 'date',
   },
   phone: { aliases: ['phone', 'mobile', 'phone_number', 'telephone'] },
@@ -33,7 +53,13 @@ export const DRIVER_IMPORT_TEMPLATE_HEADERS = [
   'fullName',
   'nationalId',
   'licenseNumber',
+  'licenseType',
+  'licenseIssueDate',
   'licenseExpiry',
+  'medicalCheckExpiry',
+  'operationCardNumber',
+  'operationCardIssueDate',
+  'operationCardExpiry',
   'phone',
   'status',
 ]
@@ -43,7 +69,13 @@ export function buildDriverImportTemplateCsv(): string {
     'Ahmed Al-Harbi',
     '1098765432',
     'DL-445566',
+    'public',
+    '2024-01-15',
     '2027-06-30',
+    '2027-01-31',
+    'OP-778899',
+    '2025-02-01',
+    '2027-01-31',
     '+966500000000',
     'available',
   ])

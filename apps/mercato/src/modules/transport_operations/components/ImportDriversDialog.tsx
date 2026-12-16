@@ -41,7 +41,10 @@ export function ImportDriversDialog({
         textColumn('fullName', t('transport_operations.drivers.form.fields.fullName', 'Full name')),
         textColumn('nationalId', t('transport_operations.drivers.form.fields.nationalId', 'National id')),
         textColumn('licenseNumber', t('transport_operations.drivers.form.fields.licenseNumber', 'Licence number')),
+        textColumn('licenseType', t('transport_operations.drivers.form.fields.licenseType', 'Licence type')),
         textColumn('licenseExpiry', t('transport_operations.drivers.form.fields.licenseExpiry', 'Licence expiry')),
+        textColumn('operationCardNumber', t('transport_operations.drivers.form.fields.operationCardNumber', 'Operation card number')),
+        textColumn('operationCardExpiry', t('transport_operations.drivers.form.fields.operationCardExpiry', 'Operation card expiry')),
         textColumn('status', t('transport_operations.drivers.form.fields.status', 'Status')),
       ]}
     />

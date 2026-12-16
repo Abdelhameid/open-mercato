@@ -67,20 +67,23 @@ export function toCommissionRuleFormValues(row: ReferenceRow): CommissionRuleFor
   }
 }
 
-function optional(value: string): string | null {
-  return value.trim().length ? value.trim() : null
+function optional(value: unknown): string | null {
+  const text = textOf(value).trim()
+  return text.length ? text : null
 }
 
 export function toCommissionRulePayload(values: CommissionRuleFormValues): Record<string, unknown> {
+  const rateAmount = textOf(values.rateAmount).trim()
+  const priority = textOf(values.priority).trim()
   return {
     code: values.code.trim().toUpperCase(),
     name: values.name.trim(),
     basis: values.basis,
-    rateAmount: values.rateAmount.trim() || '0',
+    rateAmount: rateAmount || '0',
     minimumAmount: optional(values.minimumAmount),
     maximumAmount: optional(values.maximumAmount),
     currencyCode: values.currencyCode.trim().toUpperCase() || 'SAR',
-    priority: values.priority.trim() ? Number.parseInt(values.priority, 10) : 100,
+    priority: priority ? Number.parseInt(priority, 10) : 100,
     legType: values.legType === 'any' ? null : values.legType,
     originText: optional(values.originText),
     destinationText: optional(values.destinationText),

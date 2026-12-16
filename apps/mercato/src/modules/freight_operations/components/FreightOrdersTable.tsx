@@ -262,7 +262,7 @@ export default function FreightOrdersTable() {
   return (
     <>
       <DataTable
-        title={t('freight_operations.orders.page.title', 'Freight orders')}
+        title={t('freight_operations.orders.page.title', 'Land Transportation orders')}
         titleHeadingLevel={1}
         actions={(
           <div className="flex flex-wrap items-center gap-2">

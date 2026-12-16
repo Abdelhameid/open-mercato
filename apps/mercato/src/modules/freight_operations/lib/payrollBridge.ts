@@ -70,13 +70,33 @@ export async function createCommissionIncentives(
       for (const accrual of employeeAccruals) {
         updates.push({ accrualId: accrual.id, incentiveId: result.id })
       }
+      try {
+        const approval = await commandBus.execute<Record<string, unknown>, { submitted: boolean; approvalRequestId?: string }>(
+          'hr_management.approvals.submit_for_entity',
+          {
+            input: {
+              entityType: 'hr_employee_incentive',
+              entityId: result.id,
+              summary: `Freight commission ${order.orderNumber}`,
+              payload: { incentiveId: result.id, employeeId, orderId: order.id },
+            },
+            ctx,
+          },
+        )
+        if (!approval.result.submitted) {
+          warnings.push(`No active HR approval workflow is configured for employee incentives; incentive ${result.id} stays pending until HR approves it.`)
+        }
+      } catch (approvalErr) {
+        const approvalMessage = approvalErr instanceof Error ? approvalErr.message : 'unknown error'
+        warnings.push(`Commission incentive ${result.id} could not be submitted for HR approval: ${approvalMessage}`)
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'unknown error'
       warnings.push(`Commission for employee ${employeeId} could not be sent to HR: ${message}`)
     }
   }
   if (incentiveIds.length > 0) {
-    warnings.push('HR commission incentives are created pending approval; approve them before the payroll run.')
+    warnings.push('HR commission incentives are pending approval; approve them in the HR approvals inbox before the payroll run.')
   }
   return { updates, incentiveIds, warnings }
 }

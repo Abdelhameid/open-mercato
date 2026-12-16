@@ -109,7 +109,13 @@ const createDriverRosterCommand: CommandHandler<Record<string, unknown>, DriverR
           input: {
             employeeId: employee.id,
             licenseNumber: input.licenseNumber,
+            ...(input.licenseType !== undefined ? { licenseType: input.licenseType } : {}),
+            ...(input.licenseIssueDate !== undefined ? { licenseIssueDate: input.licenseIssueDate } : {}),
             licenseExpiry: input.licenseExpiry,
+            ...(input.medicalCheckExpiry !== undefined ? { medicalCheckExpiry: input.medicalCheckExpiry } : {}),
+            ...(input.operationCardNumber !== undefined ? { operationCardNumber: input.operationCardNumber } : {}),
+            ...(input.operationCardIssueDate !== undefined ? { operationCardIssueDate: input.operationCardIssueDate } : {}),
+            ...(input.operationCardExpiry !== undefined ? { operationCardExpiry: input.operationCardExpiry } : {}),
           },
           ctx,
         },
@@ -183,7 +189,13 @@ const updateDriverRosterCommand: CommandHandler<Record<string, unknown>, DriverR
     const profilePatch: Record<string, unknown> = { id: profile.id }
     if (input.employeeId !== undefined) profilePatch.employeeId = input.employeeId
     if (input.licenseNumber !== undefined) profilePatch.licenseNumber = input.licenseNumber
+    if (input.licenseType !== undefined) profilePatch.licenseType = input.licenseType
+    if (input.licenseIssueDate !== undefined) profilePatch.licenseIssueDate = input.licenseIssueDate
     if (input.licenseExpiry !== undefined) profilePatch.licenseExpiry = input.licenseExpiry
+    if (input.medicalCheckExpiry !== undefined) profilePatch.medicalCheckExpiry = input.medicalCheckExpiry
+    if (input.operationCardNumber !== undefined) profilePatch.operationCardNumber = input.operationCardNumber
+    if (input.operationCardIssueDate !== undefined) profilePatch.operationCardIssueDate = input.operationCardIssueDate
+    if (input.operationCardExpiry !== undefined) profilePatch.operationCardExpiry = input.operationCardExpiry
     if (Object.keys(profilePatch).length > 1) {
       await commandBus.execute('hr_management.driver_profiles.update', {
         input: profilePatch,

@@ -89,3 +89,5 @@ The Saudi CoA gained `2160 Payroll deductions payable`. Idempotency is the posti
 - GOSI/EOSB statutory filing integrations (Mudad/Qiwa) and bank-certified SIF layouts.
 - Employee self-service portal.
 - Penalty deduction ceiling default confirmed by counsel.
+
+- 2026-12-16: Driver profiles gained Saudi licence type options (private, public, heavy equipment, motorcycle), licence issue date, and operation card number/issue date/expiry; operation card expiry is watched by the compliance filters and shown in the HR and transport driver lists.

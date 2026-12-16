@@ -213,15 +213,28 @@ registerCrudCommands({
   updateSchema: updateDriverProfileSchema,
   toCreateData: (input) => ({
     ...input,
+    licenseIssueDate: optionalDate(input.licenseIssueDate) ?? null,
     licenseExpiry: toDate(input.licenseExpiry),
-    ...(optionalDate(input.medicalCheckExpiry) ? { medicalCheckExpiry: optionalDate(input.medicalCheckExpiry) } : {}),
+    medicalCheckExpiry: optionalDate(input.medicalCheckExpiry) ?? null,
+    operationCardIssueDate: optionalDate(input.operationCardIssueDate) ?? null,
+    operationCardExpiry: optionalDate(input.operationCardExpiry) ?? null,
   }),
   toUpdateData: (input) => {
-    const { licenseExpiry, medicalCheckExpiry, ...patch } = patched(input)
+    const {
+      licenseIssueDate,
+      licenseExpiry,
+      medicalCheckExpiry,
+      operationCardIssueDate,
+      operationCardExpiry,
+      ...patch
+    } = patched(input)
     return {
       ...patch,
+      ...(licenseIssueDate === undefined ? {} : { licenseIssueDate: optionalDate(licenseIssueDate) ?? null }),
       ...(licenseExpiry === undefined ? {} : { licenseExpiry: toDate(licenseExpiry) }),
       ...(medicalCheckExpiry === undefined ? {} : { medicalCheckExpiry: optionalDate(medicalCheckExpiry) ?? null }),
+      ...(operationCardIssueDate === undefined ? {} : { operationCardIssueDate: optionalDate(operationCardIssueDate) ?? null }),
+      ...(operationCardExpiry === undefined ? {} : { operationCardExpiry: optionalDate(operationCardExpiry) ?? null }),
     }
   },
   events: hrDriverProfileEvents,

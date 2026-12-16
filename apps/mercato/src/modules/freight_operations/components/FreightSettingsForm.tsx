@@ -105,7 +105,7 @@ export default function FreightSettingsForm() {
 
   const { runMutation, retryLastMutation } = useGuardedMutation<{ formId: string; resourceKind: string; resourceId: string; retryLastMutation: () => Promise<boolean> }>({
     contextId: MUTATION_CONTEXT_ID,
-    blockedMessage: t('freight_operations.settings.error.save', 'Unable to save the freight settings.'),
+    blockedMessage: t('freight_operations.settings.error.save', 'Unable to save the land transportation settings.'),
   })
 
   const load = React.useCallback(async () => {
@@ -113,7 +113,7 @@ export default function FreightSettingsForm() {
     setLoadError(null)
     const call = await apiCall<FreightSettingsResponse>(SETTINGS_API)
     if (!call.ok || !call.result) {
-      setLoadError(t('freight_operations.settings.error.load', 'Unable to load the freight settings.'))
+      setLoadError(t('freight_operations.settings.error.load', 'Unable to load the land transportation settings.'))
       setIsLoading(false)
       return
     }
@@ -157,15 +157,15 @@ export default function FreightSettingsForm() {
             method: 'PUT',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(payload),
-          }, { errorMessage: t('freight_operations.settings.error.save', 'Unable to save the freight settings.') }),
+          }, { errorMessage: t('freight_operations.settings.error.save', 'Unable to save the land transportation settings.') }),
         ),
         mutationPayload: { operation: 'settings.update', ...payload },
         context: { formId: MUTATION_CONTEXT_ID, resourceKind: RESOURCE_KIND, resourceId: RESOURCE_ID, retryLastMutation },
       })
-      flash(t('freight_operations.settings.saved', 'Freight settings saved.'), 'success')
+      flash(t('freight_operations.settings.saved', 'Land Transportation settings saved.'), 'success')
       await load()
     } catch (error) {
-      flash(error instanceof Error && error.message ? error.message : t('freight_operations.settings.error.save', 'Unable to save the freight settings.'), 'error')
+      flash(error instanceof Error && error.message ? error.message : t('freight_operations.settings.error.save', 'Unable to save the land transportation settings.'), 'error')
     } finally {
       setIsSaving(false)
     }
@@ -182,7 +182,7 @@ export default function FreightSettingsForm() {
     <Page>
       <PageBody>
         <PageHeader
-          title={t('freight_operations.settings.title', 'Freight settings')}
+          title={t('freight_operations.settings.title', 'Land Transportation settings')}
           description={t('freight_operations.settings.description', 'Defaults applied to new contracts and orders. Issued abstracts keep the values they were generated with.')}
         />
         <div className="flex flex-col gap-4">
@@ -204,7 +204,7 @@ export default function FreightSettingsForm() {
                 onCheckedChange={(checked) => update('requirePodForBilling', checked)}
               />
               <SwitchField
-                label={t('freight_operations.settings.fields.autoCreateTripOnConfirm', 'Create a freight trip when an order is confirmed')}
+                label={t('freight_operations.settings.fields.autoCreateTripOnConfirm', 'Create a land transportation trip when an order is confirmed')}
                 description={t('freight_operations.settings.hints.autoCreateTripOnConfirm', 'The trip starts unassigned and is linked to the order; assignment on the order is copied to it.')}
                 checked={form.autoCreateTripOnConfirm}
                 onCheckedChange={(checked) => update('autoCreateTripOnConfirm', checked)}
@@ -256,7 +256,7 @@ export default function FreightSettingsForm() {
                   id="freight-sales-channel"
                   value={form.salesChannelId}
                   onChange={(event) => update('salesChannelId', event.target.value)}
-                  placeholder={t('freight_operations.settings.hints.salesChannelId', 'Optional. Freight invoices attach to this sales channel.')}
+                  placeholder={t('freight_operations.settings.hints.salesChannelId', 'Optional. Land transportation invoices attach to this sales channel.')}
                 />
               </div>
             </CardContent>

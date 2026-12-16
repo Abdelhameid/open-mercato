@@ -17,6 +17,7 @@ export type AdminNavItem = {
   href: string
   enabled: boolean
   hidden?: boolean
+  expanded?: boolean
   order?: number
   priority?: number
   icon?: ReactNode
@@ -394,7 +395,7 @@ export async function buildAdminNav(
       const priority = r.priority ?? order
       const icon = r.icon
       const pageContext = r.pageContext
-      entries.push({
+      const entry: AdminNavItem = {
         group: displayGroup,
         groupId,
         groupKey,
@@ -408,7 +409,9 @@ export async function buildAdminNav(
         priority,
         icon,
         pageContext,
-      })
+      }
+      if (r.navExpanded === true) entry.expanded = true
+      entries.push(entry)
     }
   }
   // Build hierarchy: treat routes whose href starts with a parent href + '/'

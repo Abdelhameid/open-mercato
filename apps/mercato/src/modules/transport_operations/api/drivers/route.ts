@@ -57,8 +57,12 @@ type DriverRow = {
   national_id: string
   license_number: string
   license_type: string | null
+  license_issue_date: string | null
   license_expiry: string
   medical_check_expiry: string | null
+  operation_card_number: string | null
+  operation_card_issue_date: string | null
+  operation_card_expiry: string | null
   years_of_experience: number | null
   phone: string
   status: 'available' | 'on_trip' | 'on_leave' | 'suspended'
@@ -84,8 +88,20 @@ const SORT_COLUMNS: Record<string, string> = {
   national_id: 'national_id',
   licenseNumber: 'license_number',
   license_number: 'license_number',
+  licenseType: 'license_type',
+  license_type: 'license_type',
+  licenseIssueDate: 'license_issue_date',
+  license_issue_date: 'license_issue_date',
   licenseExpiry: 'license_expiry',
   license_expiry: 'license_expiry',
+  medicalCheckExpiry: 'medical_check_expiry',
+  medical_check_expiry: 'medical_check_expiry',
+  operationCardNumber: 'operation_card_number',
+  operation_card_number: 'operation_card_number',
+  operationCardIssueDate: 'operation_card_issue_date',
+  operation_card_issue_date: 'operation_card_issue_date',
+  operationCardExpiry: 'operation_card_expiry',
+  operation_card_expiry: 'operation_card_expiry',
   status: 'status',
   createdAt: 'created_at',
   created_at: 'created_at',
@@ -136,13 +152,17 @@ export async function GET(req: Request) {
       const cutoff = query.expiry === 'expired'
         ? new Date()
         : new Date(Date.now() + EXPIRY_WINDOW_DAYS * 24 * 60 * 60 * 1000)
-      filters.push('(license_expiry <= ? or medical_check_expiry <= ?)')
-      filterParams.push(cutoff.toISOString().slice(0, 10), cutoff.toISOString().slice(0, 10))
+      filters.push('(license_expiry <= ? or medical_check_expiry <= ? or operation_card_expiry <= ?)')
+      filterParams.push(
+        cutoff.toISOString().slice(0, 10),
+        cutoff.toISOString().slice(0, 10),
+        cutoff.toISOString().slice(0, 10),
+      )
     }
     if (query.search) {
       const needle = `%${escapeLikePattern(query.search.trim())}%`
-      filters.push(`(full_name ilike ? or national_id ilike ? or license_number ilike ? or phone ilike ?)`)
-      filterParams.push(needle, needle, needle, needle)
+      filters.push(`(full_name ilike ? or national_id ilike ? or license_number ilike ? or operation_card_number ilike ? or phone ilike ?)`)
+      filterParams.push(needle, needle, needle, needle, needle)
     }
 
     const where = filters.length ? `where ${filters.join(' and ')}` : ''
@@ -154,7 +174,8 @@ export async function GET(req: Request) {
       select p.id, p.tenant_id, p.organization_id, p.employee_id,
         e.first_name || ' ' || e.last_name as full_name,
         e.national_id, e.phone, e.user_id,
-        p.license_number, p.license_type, p.license_expiry, p.medical_check_expiry,
+        p.license_number, p.license_type, p.license_issue_date, p.license_expiry, p.medical_check_expiry,
+        p.operation_card_number, p.operation_card_issue_date, p.operation_card_expiry,
         p.years_of_experience, p.notes, p.created_at, p.updated_at,
         ${STATUS_EXPRESSION} as status
       from hr_driver_profiles p
@@ -238,7 +259,11 @@ const driverListItemSchema = z.object({
   id: z.string().uuid(), organization_id: z.string().uuid(), tenant_id: z.string().uuid(), employee_id: z.string().uuid().nullable().optional(),
   user_id: z.string().uuid().nullable().optional(),
   full_name: z.string(), national_id: z.string(), license_number: z.string(), license_type: z.string().nullable().optional(),
+  license_issue_date: z.string().nullable().optional(),
   license_expiry: z.string(), medical_check_expiry: z.string().nullable().optional(),
+  operation_card_number: z.string().nullable().optional(),
+  operation_card_issue_date: z.string().nullable().optional(),
+  operation_card_expiry: z.string().nullable().optional(),
   years_of_experience: z.number().nullable().optional(),
   phone: z.string(),
   status: z.enum(['available', 'on_trip', 'on_leave', 'suspended']), created_at: z.string().nullable().optional(),

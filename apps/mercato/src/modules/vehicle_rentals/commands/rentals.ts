@@ -266,6 +266,9 @@ const handoverCommand: CommandHandler<Record<string, unknown>, { rentalId: strin
         if (driver.driver.licenseExpiry && new Date(driver.driver.licenseExpiry).getTime() < new Date().getTime()) {
           return raiseRentalError(409, 'driver_license_expired', 'The driver licence has expired.')
         }
+        if (driver.driver.operationCardExpiry && new Date(driver.driver.operationCardExpiry).getTime() < new Date().getTime()) {
+          return raiseRentalError(409, 'driver_operation_card_expired', 'The driver operation card has expired.')
+        }
       }
 
       const window = overlapWindow(locked, input.actualStartAt)

@@ -296,7 +296,7 @@ export async function GET(req: Request, ctx: { params?: { id?: string } }) {
         const currencies = new Map<string, number>()
         for (const deal of wonDeals) {
           if (deal.valueAmount) {
-            const currency = deal.valueCurrency ?? 'USD'
+            const currency = deal.valueCurrency ?? 'SAR'
             currencies.set(currency, (currencies.get(currency) ?? 0) + parseFloat(deal.valueAmount))
           }
         }

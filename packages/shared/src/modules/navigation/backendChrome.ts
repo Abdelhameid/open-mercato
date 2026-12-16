@@ -7,6 +7,8 @@ export type BackendChromeNavItem = {
   defaultTitle?: string
   enabled?: boolean
   hidden?: boolean
+  /** Keep nested items rendered even when the user is not on this item's route. */
+  expanded?: boolean
   pageContext?: BackendChromePageContext
   iconName?: string
   iconMarkup?: string

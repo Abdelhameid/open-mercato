@@ -25,7 +25,7 @@ export const billOfLadingExtractionSchema = z.object({
   shippingLine: nullableText(300),
   vesselName: nullableText(200),
   voyageNumber: nullableText(60),
-  countryOfOrigin: nullableText(2),
+  countryOfOrigin: nullableText(60),
   portOfLoadingName: nullableText(300),
   portOfDischargeName: nullableText(300),
   shipmentWeightKg: nullableAmount,

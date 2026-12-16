@@ -118,28 +118,20 @@ async function buildAttachmentMessages(input: {
   })
 }
 
-export async function extractDocumentFacts(input: {
-  container: AwilixContainer
-  attachmentId: string
+async function generateExtraction(input: {
+  model: GenerateObjectModel
   kind: DocumentKind
-  authContext: AiChatRequestContext
+  system: string
+  messages: GenerateObjectMessages
 }): Promise<{ data: ExtractionData; model: string | null }> {
-  const model = resolveExtractionModel(input.container)
   const schema = extractionSchemaForKind(input.kind) as z.ZodType<ExtractionData>
-  const { system, prompt } = buildExtractionPrompt(input.kind)
-  const messages = await buildAttachmentMessages({
-    container: input.container,
-    attachmentId: input.attachmentId,
-    authContext: input.authContext,
-    prompt,
-  })
   try {
     const result = await withTimeout(
       generateObject({
-        model,
+        model: input.model,
         schema,
-        system,
-        messages,
+        system: input.system,
+        messages: input.messages,
         temperature: 0,
       }),
       AI_TIMEOUT_MS,
@@ -150,4 +142,57 @@ export async function extractDocumentFacts(input: {
     logger.warn('freight_operations.extraction.ai_failed', { err })
     throw new FreightExtractionUnavailableError(err instanceof Error ? err.message : '[internal] freight extraction failed')
   }
+}
+
+export async function extractDocumentFacts(input: {
+  container: AwilixContainer
+  attachmentId: string
+  kind: DocumentKind
+  authContext: AiChatRequestContext
+}): Promise<{ data: ExtractionData; model: string | null }> {
+  const model = resolveExtractionModel(input.container)
+  const { system, prompt } = buildExtractionPrompt(input.kind)
+  const messages = await buildAttachmentMessages({
+    container: input.container,
+    attachmentId: input.attachmentId,
+    authContext: input.authContext,
+    prompt,
+  })
+  return generateExtraction({ model, kind: input.kind, system, messages })
+}
+
+/**
+ * Stateless extraction for files uploaded straight from a form. The bytes ride
+ * inline (same 10 MB ceiling as the order document pipeline) and nothing is
+ * written to the attachment or extraction tables, so a create form can prefill
+ * before the order exists.
+ */
+export async function extractDocumentFactsFromFile(input: {
+  container: AwilixContainer
+  kind: DocumentKind
+  fileName: string
+  mimeType: string
+  data: Uint8Array
+}): Promise<{ data: ExtractionData; model: string | null }> {
+  const model = resolveExtractionModel(input.container)
+  if (input.data.byteLength === 0) {
+    throw new FreightExtractionUnavailableError('[internal] freight extraction file is empty')
+  }
+  if (input.data.byteLength > MAX_INLINE_ATTACHMENT_BYTES) {
+    throw new FreightExtractionUnavailableError('[internal] freight extraction file exceeds the 10 MB inline limit')
+  }
+  const { system, prompt } = buildExtractionPrompt(input.kind)
+  const base64 = Buffer.from(input.data).toString('base64')
+  const fileParts = [{
+    type: 'file' as const,
+    mediaType: input.mimeType,
+    filename: input.fileName,
+    url: `data:${input.mimeType};base64,${base64}`,
+  }]
+  const messages = await buildExtractionModelMessages({
+    prompt,
+    attachmentId: `upload:${input.fileName}`,
+    fileParts,
+  })
+  return generateExtraction({ model, kind: input.kind, system, messages })
 }

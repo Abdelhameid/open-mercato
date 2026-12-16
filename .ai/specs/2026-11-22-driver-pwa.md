@@ -152,3 +152,6 @@ sends the record's `updatedAt` as the expected-version header.
   `GET /api/freight_operations/driver/manifest`, which names the installed app after the
   signed-in organization and uses its logo, falling back to `APP_NAME`/`APP_ICON_URL`.
   `TC-FREIGHT-034` covers the anonymous, authenticated and workspace-link paths.
+- **2026-12-16** — The driver app is now discoverable from the Freight overview and the HR/transport
+  driver screens (with the `freight.driver_app` feature granted to the default employee role), and
+  the driver workspace surfaces an install button when the browser offers `beforeinstallprompt`.

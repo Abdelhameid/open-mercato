@@ -80,7 +80,7 @@ function buildGenericTaxEngine(): TaxEngineContract {
   const round = (value: string | number) => formatMachineDecimal(value, 2)
   return {
     countryCode: GENERIC_COUNTRY_CODE,
-    currencyCode: 'USD',
+    currencyCode: 'SAR',
     minorUnitScale: 2,
     listRates: () => [],
     findRate: () => null,
@@ -120,7 +120,7 @@ function buildGenericInvoiceFormat(): InvoiceFormatContract {
 function buildGenericNumberFormat(): NumberFormatContract {
   return {
     countryCode: GENERIC_COUNTRY_CODE,
-    currencyCode: 'USD',
+    currencyCode: 'SAR',
     decimalSeparator: '.',
     groupSeparator: ',',
     fractionDigits: 2,

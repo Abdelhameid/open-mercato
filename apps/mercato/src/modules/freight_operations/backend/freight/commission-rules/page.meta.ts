@@ -3,12 +3,12 @@ export const metadata = {
   requireFeatures: ['freight.commissions.manage'],
   pageTitle: 'Commission rules',
   pageTitleKey: 'freight_operations.commission_rules.page.title',
-  pageGroup: 'Freight',
+  pageGroup: 'Land Transportation',
   pageGroupKey: 'freight_operations.nav.group',
   pageOrder: 275,
   icon: 'percent',
   breadcrumb: [
-    { label: 'Freight', labelKey: 'freight_operations.nav.group' },
+    { label: 'Land Transportation', labelKey: 'freight_operations.nav.group' },
     { label: 'Commission rules', labelKey: 'freight_operations.commission_rules.page.title' },
   ],
 }

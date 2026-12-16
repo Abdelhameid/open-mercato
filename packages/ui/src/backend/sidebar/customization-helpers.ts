@@ -10,6 +10,7 @@ export type SidebarItem = {
   iconMarkup?: string
   enabled?: boolean
   hidden?: boolean
+  expanded?: boolean
   pageContext?: 'main' | 'admin' | 'settings' | 'profile'
   children?: SidebarItem[]
 }
@@ -59,6 +60,7 @@ export function cloneSidebarGroups(groups: SidebarGroup[]): SidebarGroup[] {
     iconMarkup: item.iconMarkup,
     enabled: item.enabled,
     hidden: item.hidden,
+    ...(item.expanded === true ? { expanded: true } : {}),
     pageContext: item.pageContext,
     children: item.children ? item.children.map((child) => cloneItem(child)) : undefined,
   })

@@ -183,9 +183,9 @@ export const enabledModules: ModuleEntry[] = [
   {
     id: 'hr_management',
     from: '@app',
-    // HR is the people center; keep its group ahead of the other workforce
-    // groups (staff remains the time-tracking/planner surface).
-    overrides: { nav: { groupOrder: ['hr_management.nav.group'] } },
+    // HR is the people center; keep it and Land Transportation ahead of the
+    // other workforce groups (staff remains the time-tracking/planner surface).
+    overrides: { nav: { groupOrder: ['hr_management.nav.group', 'freight_operations.nav.group'] } },
   },
   { id: 'fleet_management', from: '@app' },
   { id: 'fleet_operations', from: '@app' },

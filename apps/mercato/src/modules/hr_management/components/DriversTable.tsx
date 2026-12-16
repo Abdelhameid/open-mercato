@@ -12,6 +12,7 @@ import { fetchCrudList } from '@open-mercato/ui/backend/utils/crud'
 import { useT, useDirection } from '@open-mercato/shared/lib/i18n/context'
 import { useOrganizationScopeVersion } from '@open-mercato/shared/lib/frontend/useOrganizationScope'
 import { ExpiryCell } from './ExpiryCell'
+import { driverLicenseTypeLabel } from './DriverForm'
 import { useEmployeeLabels } from './hrOptions'
 
 const RESOURCE = 'hr_management/driver-profiles'
@@ -23,8 +24,12 @@ export type DriverRow = {
   employee_id?: string | null
   license_number?: string | null
   license_type?: string | null
+  license_issue_date?: string | null
   license_expiry?: string | null
   medical_check_expiry?: string | null
+  operation_card_number?: string | null
+  operation_card_issue_date?: string | null
+  operation_card_expiry?: string | null
   years_of_experience?: number | null
   notes?: string | null
   updated_at?: string | null
@@ -80,14 +85,17 @@ export default function DriversTable() {
     {
       id: 'license',
       header: t('hr_management.drivers.columns.license', 'Licence'),
-      cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="font-mono text-xs">{row.original.license_number || '—'}</span>
-          {row.original.license_type ? (
-            <span className="text-xs text-muted-foreground">{row.original.license_type}</span>
-          ) : null}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const typeLabel = driverLicenseTypeLabel(t, row.original.license_type)
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span className="font-mono text-xs">{row.original.license_number || '—'}</span>
+            {typeLabel ? (
+              <span className="text-xs text-muted-foreground">{typeLabel}</span>
+            ) : null}
+          </div>
+        )
+      },
       meta: { priority: 2 },
     },
     {
@@ -101,6 +109,19 @@ export default function DriversTable() {
       header: t('hr_management.drivers.columns.medicalExpiry', 'Medical check'),
       cell: ({ row }) => <ExpiryCell value={row.original.medical_check_expiry} />,
       meta: { priority: 2 },
+    },
+    {
+      id: 'operation_card',
+      header: t('hr_management.drivers.columns.operationCard', 'Operation card'),
+      cell: ({ row }) => (
+        <div className="flex flex-col gap-0.5">
+          <span className="font-mono text-xs">{row.original.operation_card_number || '—'}</span>
+          {row.original.operation_card_expiry ? (
+            <ExpiryCell value={row.original.operation_card_expiry} />
+          ) : null}
+        </div>
+      ),
+      meta: { priority: 3 },
     },
     {
       accessorKey: 'years_of_experience',
@@ -125,9 +146,14 @@ export default function DriversTable() {
       title={t('hr_management.drivers.page.title', 'Drivers')}
       titleHeadingLevel={1}
       actions={(
-        <Button asChild>
-          <Link href={CREATE_HREF}>{t('hr_management.drivers.actions.create', 'New driver profile')}</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href="/backend/driver">{t('hr_management.drivers.actions.driverApp', 'Driver app')}</Link>
+          </Button>
+          <Button asChild>
+            <Link href={CREATE_HREF}>{t('hr_management.drivers.actions.create', 'New driver profile')}</Link>
+          </Button>
+        </div>
       )}
       rowActions={(row) => (
         <Link className="text-sm font-medium underline" href={editHref(row.id)}>

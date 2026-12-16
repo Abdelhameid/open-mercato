@@ -203,6 +203,7 @@ async function serializeNavItem(item: AdminNavItem): Promise<ResolvedNavItem> {
     defaultTitle: item.defaultTitle,
     enabled: item.enabled,
     hidden: item.hidden,
+    ...(item.expanded === true ? { expanded: true } : {}),
     pageContext: item.pageContext,
     iconName: typeof item.icon === 'string' ? item.icon : undefined,
     iconMarkup: await serializeIconMarkup(item.icon),

@@ -156,3 +156,8 @@ The portal POST requires `portal.freight.orders.create`; the GET requires
 - **2026-11-21 (validation)** — `TC-FREIGHT-011` and `TC-FREIGHT-012` pass against the local dev
   server after applying the source/submitted-at migration; `yarn typecheck`, `yarn lint`,
   `yarn i18n:check-sync`, the freight unit tests and `yarn build:app` are green.
+- **2026-12-16** — Order form gained selectable/combobox fields (country, importer, shipping
+  line, vessel, pickup/drop-off city or map pin) and stateless Bill of Lading prefill before
+  order creation; UI brand renamed to Land Transportation; address snapshots wired through
+  the form and orders API. See
+  [`2026-12-16-land-transportation-order-intake-and-integrations.md`](2026-12-16-land-transportation-order-intake-and-integrations.md).

@@ -10,6 +10,7 @@ import type {
   YardInvoiceExtraction,
 } from './schemas'
 import { billOfLadingExtractionSchema, isInvoiceDocumentKind } from './schemas'
+import { ISO_COUNTRIES, matchCountryCodes } from '@open-mercato/shared/lib/location/countries'
 
 export type NormalizedContainer = {
   containerNumber?: string
@@ -128,7 +129,15 @@ export function normalizeDateText(value: string | null | undefined): string | un
 
 export function normalizeCountryCode(value: string | null | undefined): string | undefined {
   const text = cleanText(value)
-  return text && /^[a-z]{2}$/i.test(text) ? text.toUpperCase() : undefined
+  if (!text) return undefined
+  if (/^[a-z]{2}$/i.test(text)) return text.toUpperCase()
+  const needle = text.toLowerCase()
+  const exact = ISO_COUNTRIES.find((country) => country.name.toLowerCase() === needle)
+  if (exact) return exact.code
+  const prefixMatches = ISO_COUNTRIES.filter((country) => country.name.toLowerCase().startsWith(needle))
+  if (prefixMatches.length === 1) return prefixMatches[0].code
+  const matches = matchCountryCodes(text, { locales: ['en', 'ar'] })
+  return matches.length === 1 ? matches[0] : undefined
 }
 
 export function normalizeCurrencyCode(value: string | null | undefined): string | undefined {

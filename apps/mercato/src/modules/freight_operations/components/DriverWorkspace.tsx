@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from 'react'
-import { AlertTriangle, Coffee, MapPin, Navigation, Play, Square, Truck } from 'lucide-react'
+import { AlertTriangle, Coffee, Download, MapPin, Navigation, Play, Square, Truck } from 'lucide-react'
 import { Page, PageBody, PageHeader } from '@open-mercato/ui/backend/Page'
 import { Badge } from '@open-mercato/ui/primitives/badge'
 import { Button } from '@open-mercato/ui/primitives/button'
@@ -121,6 +121,11 @@ function DriverPwaBootstrap() {
   return null
 }
 
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
 function MovementDeliverDialog({
   movement,
   onOpenChange,
@@ -190,6 +195,28 @@ export default function DriverWorkspace() {
   const [deliverTarget, setDeliverTarget] = React.useState<DeliverTarget | null>(null)
   const [movementDeliverTarget, setMovementDeliverTarget] = React.useState<DriverMovement | null>(null)
   const [sosOpen, setSosOpen] = React.useState(false)
+  const [installPrompt, setInstallPrompt] = React.useState<BeforeInstallPromptEvent | null>(null)
+
+  React.useEffect(() => {
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as BeforeInstallPromptEvent)
+    }
+    const handleInstalled = () => setInstallPrompt(null)
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    window.addEventListener('appinstalled', handleInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+      window.removeEventListener('appinstalled', handleInstalled)
+    }
+  }, [])
+
+  const installApp = React.useCallback(async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    await installPrompt.userChoice.catch(() => null)
+    setInstallPrompt(null)
+  }, [installPrompt])
 
   const { runMutation, retryLastMutation } = useGuardedMutation<{
     formId: string
@@ -280,10 +307,20 @@ export default function DriverWorkspace() {
         <PageHeader
           title={t('freight_operations.driver.title', 'Driver workspace')}
           description={work ? t('freight_operations.driver.greeting', 'Welcome, {name}', { name: work.driver.fullName }) : undefined}
-          actions={work ? (
-            <Button type="button" variant="outline" onClick={() => { void load() }}>
-              {t('common.refresh', 'Refresh')}
-            </Button>
+          actions={installPrompt || work ? (
+            <div className="flex items-center gap-2">
+              {installPrompt ? (
+                <Button type="button" onClick={() => { void installApp() }}>
+                  <Download aria-hidden className="me-2 size-4" />
+                  {t('freight_operations.driver.installApp', 'Install driver app')}
+                </Button>
+              ) : null}
+              {work ? (
+                <Button type="button" variant="outline" onClick={() => { void load() }}>
+                  {t('common.refresh', 'Refresh')}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         />
 

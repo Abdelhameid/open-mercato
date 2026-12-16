@@ -39,10 +39,10 @@ export type QuickDealCurrencyOption = {
 }
 
 const FALLBACK_CURRENCIES: QuickDealCurrencyOption[] = [
-  { code: 'USD', isBase: true },
+  { code: 'SAR', isBase: true },
+  { code: 'USD' },
   { code: 'EUR' },
   { code: 'GBP' },
-  { code: 'PLN' },
 ]
 
 export type QuickDealContext = {
@@ -148,7 +148,7 @@ export function QuickDealDialog({
   )
   const defaultCurrencyCode = React.useMemo(() => {
     const base = resolvedCurrencies.find((currency) => currency.isBase)
-    return base?.code ?? resolvedCurrencies[0]?.code ?? 'USD'
+    return base?.code ?? resolvedCurrencies[0]?.code ?? 'SAR'
   }, [resolvedCurrencies])
 
   const formSchema = React.useMemo(

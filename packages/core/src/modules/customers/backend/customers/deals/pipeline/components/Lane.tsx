@@ -137,7 +137,7 @@ function buildLaneStats(deals: DealCardData[], aggregate?: LaneAggregateProp | n
     if (typeof deal.valueAmount !== 'number' || !Number.isFinite(deal.valueAmount)) continue
     const code = deal.valueCurrency && deal.valueCurrency.length === 3
       ? deal.valueCurrency.toUpperCase()
-      : 'USD'
+      : 'SAR'
     const entry = totalsByCurrency.get(code) ?? { total: 0, count: 0 }
     entry.total += deal.valueAmount
     entry.count += 1

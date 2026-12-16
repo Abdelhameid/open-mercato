@@ -49,8 +49,8 @@ const UNIT_DEFAULTS: Array<{ value: string; label: string; description?: string 
 ]
 
 const PRICE_KIND_DEFAULTS = [
-  { code: 'regular', title: 'Regular', isPromotion: false, displayMode: 'including-tax' as const, currencyCode: 'USD' as const },
-  { code: 'sale', title: 'Sale', isPromotion: true, displayMode: 'including-tax' as const, currencyCode: 'USD' as const },
+  { code: 'regular', title: 'Regular', isPromotion: false, displayMode: 'including-tax' as const, currencyCode: 'SAR' as const },
+  { code: 'sale', title: 'Sale', isPromotion: true, displayMode: 'including-tax' as const, currencyCode: 'SAR' as const },
 ] as const
 
 export async function seedCatalogUnits(

@@ -68,6 +68,7 @@ const driverSchema = z.object({
   status: z.string(),
   licenseNumber: z.string(),
   licenseExpiry: z.string().nullable(),
+  operationCardExpiry: z.string().nullable(),
 })
 const routeSchema = z.object({
   id: z.string().uuid(),

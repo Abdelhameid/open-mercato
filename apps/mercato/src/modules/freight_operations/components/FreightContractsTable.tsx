@@ -247,7 +247,7 @@ export default function FreightContractsTable() {
   return (
     <>
       <DataTable
-        title={t('freight_operations.contracts.page.title', 'Freight contracts')}
+        title={t('freight_operations.contracts.page.title', 'Land Transportation contracts')}
         titleHeadingLevel={1}
         actions={(
           <Button asChild>

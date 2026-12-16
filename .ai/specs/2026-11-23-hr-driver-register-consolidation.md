@@ -37,7 +37,7 @@ database table). It is no longer a second write register.
 | Concept | Owner | Storage |
 |---|---|---|
 | Person (name, national id, phone, user, employment status) | `hr_management` | `hr_employees` |
-| Driver licence + medical compliance | `hr_management` | `hr_driver_profiles` |
+| Driver licence, medical check and operation card compliance | `hr_management` | `hr_driver_profiles` |
 | Operational availability | derived | `hr_employees.status` + in-progress `transport_trip_schedules` |
 | Trip / freight / rental / school assignment | consumer module | `driver_id` = `hr_driver_profiles.id` |
 
@@ -152,3 +152,17 @@ directly.
   makes them `available` again, with no stored duplicate status.
 - Typecheck, lint, i18n sync, unit tests and the targeted integration suites
   are green.
+
+## Changelog
+
+- **2026-12-16** — `HrDriverProfile` gained licence issue date and operation card details
+  (`operation_card_number`, `operation_card_issue_date`, `operation_card_expiry`). The
+  licence type became a Saudi licence-category select (private, public, heavy equipment,
+  motorcycle), and operation card expiry joined the compliance filter alongside licence
+  and medical expiry. The HR and transport driver lists show the new fields, and the
+  transport driver API/import accept them. Migration `Migration20261216120000_hr_management`.
+- **2026-12-16** — Operation card expiry is now enforced by transport dispatch/assignment,
+  freight assignment and vehicle rental handover; the transport dashboard expiry count
+  includes it. Freight commission incentives are submitted into the HR approval workflow.
+  Saudi tenants seed the `SA` financial jurisdiction so the chart of accounts exists for
+  payroll posting.

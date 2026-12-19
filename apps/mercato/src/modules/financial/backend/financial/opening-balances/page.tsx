@@ -31,6 +31,7 @@ import { useGuardedMutation } from '@open-mercato/ui/backend/injection/useGuarde
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import type { TranslateFn } from '@open-mercato/shared/lib/i18n/context'
 import EntryLinesEditor, { emptyEntryLine, type EntryLineValue } from '../../../components/EntryLinesEditor'
+import { ImportOpeningBalancesDialog } from '../../../components/ImportOpeningBalancesDialog'
 
 const OPENING_BALANCES_API = '/api/financial/opening-balances'
 const MUTATION_CONTEXT_ID = 'financial.opening-balances'
@@ -127,6 +128,7 @@ export default function OpeningBalancesPage() {
   const [state, setState] = React.useState<OpeningBalancesResponse | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState<string | null>(null)
+  const [importOpen, setImportOpen] = React.useState(false)
 
   const load = React.useCallback(async () => {
     setIsLoading(true)
@@ -200,6 +202,11 @@ export default function OpeningBalancesPage() {
           'financial.openingBalances.description',
           'The position the books are carried in at, posted as one journal entry of type "opening".',
         )}
+        actions={!alreadyPosted ? (
+          <Button type="button" variant="outline" onClick={() => setImportOpen(true)}>
+            {t('financial.openingBalances.import.button', 'Import from spreadsheet')}
+          </Button>
+        ) : undefined}
       />
       <PageBody>
         {isLoading ? (
@@ -320,6 +327,11 @@ export default function OpeningBalancesPage() {
             />
           </>
         ) : null}
+        <ImportOpeningBalancesDialog
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          onImported={() => { void load() }}
+        />
       </PageBody>
     </Page>
   )

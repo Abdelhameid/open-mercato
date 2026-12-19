@@ -179,6 +179,7 @@ export const enabledModules: ModuleEntry[] = [
   },
   { id: 'ratelimit_probe', from: '@app' },
   { id: 'saudi_localization', from: '@app' },
+  { id: 'backup_restore', from: '@app' },
   { id: 'transport_operations', from: '@app' },
   {
     id: 'hr_management',

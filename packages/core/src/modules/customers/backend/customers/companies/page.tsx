@@ -16,6 +16,7 @@ import { groupBulkDeleteFailures, runBulkDelete } from '@open-mercato/ui/backend
 import { coalesceLastOperations } from '@open-mercato/ui/backend/operations/store'
 import { useGuardedMutation } from '@open-mercato/ui/backend/injection/useGuardedMutation'
 import { flash } from '@open-mercato/ui/backend/FlashMessages'
+import { ImportCustomersDialog } from '../../../components/ImportCustomersDialog'
 import { E } from '#generated/entities.ids.generated'
 import { useOrganizationScopeVersion } from '@open-mercato/shared/lib/frontend/useOrganizationScope'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
@@ -193,6 +194,7 @@ function mapApiItem(item: Record<string, unknown>): CompanyRow | null {
 
 export default function CustomersCompaniesPage() {
   const { confirm, ConfirmDialogElement } = useConfirmDialog()
+  const [importOpen, setImportOpen] = React.useState(false)
   const [rows, setRows] = React.useState<CompanyRow[]>([])
   const [page, setPage] = React.useState(1)
   const [pageSize, setPageSize] = React.useState(20)
@@ -879,11 +881,16 @@ export default function CustomersCompaniesPage() {
             onRefresh: () => { setSearch(''); setPage(1); handleRefresh() },
           }}
           actions={(
-            <Button asChild>
-              <Link href="/backend/customers/companies/create">
-                {t('customers.companies.list.actions.new')}
-              </Link>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" onClick={() => setImportOpen(true)}>
+                {t('customers.companies.list.actions.import', 'Import')}
+              </Button>
+              <Button asChild>
+                <Link href="/backend/customers/companies/create">
+                  {t('customers.companies.list.actions.new')}
+                </Link>
+              </Button>
+            </div>
           )}
           columns={columns}
           columnChooser={{ auto: true }}
@@ -986,6 +993,12 @@ export default function CustomersCompaniesPage() {
           savedFilterStorageKey="customers.companies.list"
         />
       </PageBody>
+      <ImportCustomersDialog
+        kind="company"
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={handleRefresh}
+      />
       {ConfirmDialogElement}
     </Page>
   )

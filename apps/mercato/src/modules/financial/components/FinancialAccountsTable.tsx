@@ -12,6 +12,7 @@ import { Button } from '@open-mercato/ui/primitives/button'
 import { fetchCrudList } from '@open-mercato/ui/backend/utils/crud'
 import { useDirection, useT } from '@open-mercato/shared/lib/i18n/context'
 import { useOrganizationScopeVersion } from '@open-mercato/shared/lib/frontend/useOrganizationScope'
+import { ImportAccountsDialog } from './ImportAccountsDialog'
 
 export const RESOURCE = 'financial/accounts'
 export const CREATE_HREF = '/backend/financial/accounts/create'
@@ -61,6 +62,7 @@ export default function FinancialAccountsTable() {
   const [search, setSearch] = React.useState('')
   const [sorting, setSorting] = React.useState<SortingState>([{ id: 'code', desc: false }])
   const [page, setPage] = React.useState(1)
+  const [importOpen, setImportOpen] = React.useState(false)
 
   const accountClass = typeof values.accountClass === 'string' ? values.accountClass : undefined
   const isActive = typeof values.isActive === 'string' ? values.isActive : undefined
@@ -148,13 +150,19 @@ export default function FinancialAccountsTable() {
   }
 
   return (
+    <>
     <DataTable
       title={t('financial.accounts.page.title', 'Chart of accounts')}
       titleHeadingLevel={1}
       actions={(
-        <Button asChild>
-          <Link href={CREATE_HREF}>{t('financial.accounts.actions.create', 'New account')}</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" onClick={() => setImportOpen(true)}>
+            {t('financial.accounts.import.button', 'Import accounts')}
+          </Button>
+          <Button asChild>
+            <Link href={CREATE_HREF}>{t('financial.accounts.actions.create', 'New account')}</Link>
+          </Button>
+        </div>
       )}
       rowActions={(row) => (
         <Link className="text-sm font-medium underline" href={editHref(row.id)}>
@@ -216,6 +224,12 @@ export default function FinancialAccountsTable() {
       }}
       isLoading={query.isLoading}
     />
+    <ImportAccountsDialog
+      open={importOpen}
+      onOpenChange={setImportOpen}
+      onImported={() => { void query.refetch() }}
+    />
+    </>
   )
 }
 

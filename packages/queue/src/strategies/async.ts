@@ -4,6 +4,11 @@ import type { RedisProtocolVersion } from '@open-mercato/shared/lib/redis/connec
 import { getTelemetryRuntime } from '@open-mercato/shared/lib/telemetry/runtime'
 import { attachTraceMetadata, runJobInTrace } from '../tracing'
 import { createLogger } from '@open-mercato/shared/lib/logger'
+import {
+  createShutdownDeadline,
+  resolveQueueCloseTimeoutMs,
+  runShutdownStep,
+} from '../shutdown'
 
 const packageLogger = createLogger('queue')
 
@@ -34,6 +39,7 @@ interface BullQueueInterface<T> {
   ) => Promise<{ id?: string }>
   obliterate: (opts?: { force?: boolean }) => Promise<void>
   close: () => Promise<void>
+  disconnect?: () => Promise<void> | void
   getJobCounts: (...states: string[]) => Promise<Record<string, number>>
   getJobs: (types: string[], start?: number, end?: number) => Promise<Array<{
     id?: string
@@ -47,6 +53,7 @@ interface BullQueueInterface<T> {
 interface BullWorkerInterface {
   on: (event: string, handler: (...args: unknown[]) => void) => void
   close: () => Promise<void>
+  disconnect?: () => Promise<void> | void
 }
 
 interface BullMQModule {
@@ -123,6 +130,8 @@ export const ABANDONED_JOB_SWEEP_INTERVAL_MS = 5 * 60 * 1000
  * start-up sweep, the same path that covers a process which died mid-report.
  */
 export const ABANDONED_JOB_DRAIN_TIMEOUT_MS = 5000
+
+const HANDLE_DISCONNECT_TIMEOUT_MS = 1000
 
 function resolveSweepIntervalMs(): number {
   const configured = Number.parseInt(process.env.QUEUE_ABANDONED_SWEEP_INTERVAL_MS ?? '', 10)
@@ -547,15 +556,65 @@ export function createAsyncQueue<T = unknown>(
     return { removed }
   }
 
+  async function disconnectHandle(
+    handle: { disconnect?: () => Promise<void> | void },
+    label: 'worker' | 'queue',
+  ): Promise<void> {
+    if (!handle.disconnect) return
+    const outcome = await runShutdownStep(
+      Date.now() + HANDLE_DISCONNECT_TIMEOUT_MS,
+      () => handle.disconnect?.(),
+    )
+    if (outcome.status === 'failed') {
+      logger.warn('Failed to force-disconnect async queue connection during shutdown', {
+        handle: label,
+        err: outcome.error as Error,
+      })
+    } else if (outcome.status === 'timed-out') {
+      logger.warn('Timed out force-disconnecting async queue connection during shutdown', {
+        handle: label,
+        timeoutMs: HANDLE_DISCONNECT_TIMEOUT_MS,
+      })
+    }
+  }
+
+  async function closeHandle(
+    handle: { close: () => Promise<void>; disconnect?: () => Promise<void> | void },
+    label: 'worker' | 'queue',
+    timeoutMs: number,
+  ): Promise<{ failed: false } | { failed: true; error: unknown }> {
+    const outcome = await runShutdownStep(createShutdownDeadline(timeoutMs), () => handle.close())
+    if (outcome.status === 'completed') return { failed: false }
+    if (outcome.status === 'failed') {
+      await disconnectHandle(handle, label)
+      return { failed: true, error: outcome.error }
+    }
+    logger.warn('Timed out closing async queue during shutdown; disconnecting Redis connection', {
+      handle: label,
+      timeoutMs,
+    })
+    await disconnectHandle(handle, label)
+    return { failed: false }
+  }
+
   async function close(): Promise<void> {
     closing = true
     if (abandonedSweepTimer) {
       clearInterval(abandonedSweepTimer)
       abandonedSweepTimer = null
     }
+    const timeoutMs = resolveQueueCloseTimeoutMs()
+    let closeFailed = false
+    let closeError: unknown
+
     if (bullWorker) {
-      await bullWorker.close()
+      const worker = bullWorker
       bullWorker = null
+      const outcome = await closeHandle(worker, 'worker', timeoutMs)
+      if (outcome.failed) {
+        closeFailed = true
+        closeError = outcome.error
+      }
     }
     // Drain any abandonment report still in flight, so a deploy-time shutdown cannot cut off the very
     // repair the callback exists to perform. Bounded: the hook writes to a database, and a shutdown
@@ -574,9 +633,15 @@ export function createAsyncQueue<T = unknown>(
       }
     }
     if (bullQueue) {
-      await bullQueue.close()
+      const queue = bullQueue
       bullQueue = null
+      const outcome = await closeHandle(queue, 'queue', timeoutMs)
+      if (outcome.failed && !closeFailed) {
+        closeFailed = true
+        closeError = outcome.error
+      }
     }
+    if (closeFailed) throw closeError
   }
 
   async function getJobCounts(): Promise<{

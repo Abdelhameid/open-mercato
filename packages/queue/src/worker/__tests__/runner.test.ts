@@ -67,6 +67,97 @@ describe('runWorker', () => {
     exitSpy.mockRestore()
   })
 
+  it('exits when a queue close hangs past the shutdown timeout', async () => {
+    process.env.QUEUE_WORKER_SHUTDOWN_TIMEOUT_MS = '20'
+    const hangingClose = jest.fn(() => new Promise<void>(() => {}))
+    createQueueMock.mockReturnValueOnce({
+      ...buildFakeQueue('queue-hang'),
+      close: hangingClose,
+    })
+    const exitSpy = jest.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    const initialSigtermListeners = process.listenerCount('SIGTERM')
+
+    try {
+      await runWorker({
+        queueName: 'queue-hang',
+        handler: async () => {},
+        background: true,
+        gracefulShutdown: true,
+      })
+
+      const sigtermHandler = process.listeners('SIGTERM')[initialSigtermListeners] as (() => void) | undefined
+      sigtermHandler?.()
+      await new Promise((resolve) => setTimeout(resolve, 150))
+
+      expect(hangingClose).toHaveBeenCalledTimes(1)
+      expect(exitSpy).toHaveBeenCalledWith(0)
+      expect(process.listenerCount('SIGTERM')).toBe(initialSigtermListeners)
+    } finally {
+      delete process.env.QUEUE_WORKER_SHUTDOWN_TIMEOUT_MS
+      exitSpy.mockRestore()
+    }
+  })
+
+  it('exits when a shutdown hook hangs past the shutdown timeout', async () => {
+    process.env.QUEUE_WORKER_SHUTDOWN_TIMEOUT_MS = '20'
+    createQueueMock.mockReturnValueOnce(buildFakeQueue('queue-hook'))
+    const hangingHook = jest.fn(() => new Promise<void>(() => {}))
+    const exitSpy = jest.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    const initialSigtermListeners = process.listenerCount('SIGTERM')
+
+    try {
+      await runWorker({
+        queueName: 'queue-hook',
+        handler: async () => {},
+        background: true,
+        gracefulShutdown: true,
+      })
+      registerWorkerShutdownHook(hangingHook)
+
+      const sigtermHandler = process.listeners('SIGTERM')[initialSigtermListeners] as (() => void) | undefined
+      sigtermHandler?.()
+      await new Promise((resolve) => setTimeout(resolve, 150))
+
+      expect(hangingHook).toHaveBeenCalledTimes(1)
+      expect(exitSpy).toHaveBeenCalledWith(0)
+      expect(process.listenerCount('SIGTERM')).toBe(initialSigtermListeners)
+    } finally {
+      delete process.env.QUEUE_WORKER_SHUTDOWN_TIMEOUT_MS
+      exitSpy.mockRestore()
+    }
+  })
+
+  it('exits non-zero when a queue close fails during shutdown', async () => {
+    const failingClose = jest.fn(async () => {
+      throw new Error('close failed')
+    })
+    createQueueMock.mockReturnValueOnce({
+      ...buildFakeQueue('queue-fail'),
+      close: failingClose,
+    })
+    const exitSpy = jest.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    const initialSigtermListeners = process.listenerCount('SIGTERM')
+
+    try {
+      await runWorker({
+        queueName: 'queue-fail',
+        handler: async () => {},
+        background: true,
+        gracefulShutdown: true,
+      })
+
+      const sigtermHandler = process.listeners('SIGTERM')[initialSigtermListeners] as (() => void) | undefined
+      sigtermHandler?.()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+
+      expect(failingClose).toHaveBeenCalledTimes(1)
+      expect(exitSpy).toHaveBeenCalledWith(1)
+      expect(process.listenerCount('SIGTERM')).toBe(initialSigtermListeners)
+    } finally {
+      exitSpy.mockRestore()
+    }
+  })
+
   it('does not register shutdown handlers when gracefulShutdown is disabled', async () => {
     createQueueMock.mockReturnValueOnce(buildFakeQueue('queue-c'))
 

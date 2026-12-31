@@ -58,12 +58,11 @@ describe('GET /api/healthz', () => {
     })
   })
 
-  it.each([
-    ['database', { database: async () => { throw new Error('database unavailable') } }],
-    ['redis', { redis: async () => { throw new Error('redis unavailable') } }],
-  ])('returns 503 when the %s probe fails', async (_component, options) => {
+  it('returns 503 when the database probe fails', async () => {
     const handler = createHealthcheckHandler({
-      createContainer: createContainer(options) as never,
+      createContainer: createContainer({
+        database: async () => { throw new Error('database unavailable') },
+      }) as never,
       now,
       logger,
     })
@@ -77,9 +76,39 @@ describe('GET /api/healthz', () => {
       ts: '2026-06-05T10:00:00.000Z',
     })
     expect(Object.keys(body)).toEqual(['status', 'ts'])
+    expect(logger.error).toHaveBeenCalledWith('[healthz] Infrastructure probe failed', {
+      component: 'database',
+      required: true,
+      error: 'database unavailable',
+    })
   })
 
-  it('returns 503 when a probe exceeds the timeout', async () => {
+  it('returns 200 with degraded status when only the Redis probe fails', async () => {
+    const handler = createHealthcheckHandler({
+      createContainer: createContainer({
+        redis: async () => { throw new Error('redis unavailable') },
+      }) as never,
+      now,
+      logger,
+    })
+
+    const response = await handler()
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body).toEqual({
+      status: 'degraded',
+      ts: '2026-06-05T10:00:00.000Z',
+    })
+    expect(Object.keys(body)).toEqual(['status', 'ts'])
+    expect(logger.error).toHaveBeenCalledWith('[healthz] Infrastructure probe failed', {
+      component: 'redis',
+      required: false,
+      error: 'redis unavailable',
+    })
+  })
+
+  it('returns 503 when the database probe exceeds the timeout', async () => {
     const handler = createHealthcheckHandler({
       createContainer: createContainer({
         database: () => new Promise(() => undefined),
@@ -98,7 +127,26 @@ describe('GET /api/healthz', () => {
     })
   })
 
-  it('returns 503 when Redis is configured but the cache fell back without a probe', async () => {
+  it('returns 200 with degraded status when only the Redis probe exceeds the timeout', async () => {
+    const handler = createHealthcheckHandler({
+      createContainer: createContainer({
+        redis: () => new Promise<boolean>(() => undefined),
+      }) as never,
+      now,
+      timeoutMs: 5,
+      logger,
+    })
+
+    const response = await handler()
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      status: 'degraded',
+      ts: '2026-06-05T10:00:00.000Z',
+    })
+  })
+
+  it('returns 200 with degraded status when Redis is configured but the cache fell back without a probe', async () => {
     const handler = createHealthcheckHandler({
       createContainer: createContainer() as never,
       cacheStrategy: () => 'redis',
@@ -108,7 +156,7 @@ describe('GET /api/healthz', () => {
 
     const response = await handler()
 
-    expect(response.status).toBe(503)
+    expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       status: 'degraded',
       ts: '2026-06-05T10:00:00.000Z',

@@ -4,6 +4,12 @@ import {
   getTelemetryRuntime,
   isTelemetryBackendEnabled,
 } from '@open-mercato/shared/lib/telemetry/runtime'
+import {
+  createShutdownDeadline,
+  resolveWorkerShutdownTimeoutMs,
+  runShutdownStep,
+  WORKER_TELEMETRY_FLUSH_TIMEOUT_MS,
+} from '../shutdown'
 import type { Queue, JobHandler, AsyncQueueOptions, QueueStrategyType } from '../types'
 
 const logger = createLogger('queue').child({ component: 'worker' })
@@ -54,26 +60,57 @@ function registerShutdownHandlers(): void {
 
     logger.info('Received signal, shutting down gracefully', { signal })
 
+    const timeoutMs = resolveWorkerShutdownTimeoutMs()
+    const deadline = createShutdownDeadline(timeoutMs)
     let hasError = false
-    for (const queue of managedQueues) {
-      try {
-        await queue.close()
-      } catch (error) {
+    let shutdownTimedOut = false
+
+    const queues = [...managedQueues]
+    managedQueues.clear()
+    const queueOutcomes = await Promise.all(
+      queues.map(async (queue) => ({
+        queue,
+        outcome: await runShutdownStep(deadline, () => queue.close()),
+      })),
+    )
+    const timedOutQueues: string[] = []
+    for (const { queue, outcome } of queueOutcomes) {
+      if (outcome.status === 'timed-out') {
+        timedOutQueues.push(queue.name)
+      } else if (outcome.status === 'failed') {
         hasError = true
-        logger.error('Error during shutdown', { err: error })
+        logger.error('Error during shutdown', { queue: queue.name, err: outcome.error })
       }
+    }
+    if (timedOutQueues.length > 0) {
+      shutdownTimedOut = true
+      logger.warn('Worker shutdown timed out closing queues; exiting anyway', {
+        timeoutMs,
+        pending: timedOutQueues.length,
+        queues: timedOutQueues.slice(0, 5),
+      })
     }
 
-    managedQueues.clear()
-    for (const hook of managedShutdownHooks) {
-      try {
-        await hook()
-      } catch (error) {
+    const hooks = [...managedShutdownHooks]
+    managedShutdownHooks.clear()
+    let timedOutHooks = 0
+    for (const hook of hooks) {
+      const outcome = await runShutdownStep(deadline, () => hook())
+      if (outcome.status === 'timed-out') {
+        timedOutHooks += 1
+      } else if (outcome.status === 'failed') {
         hasError = true
-        logger.error('Error during shutdown hook', { err: error })
+        logger.error('Error during shutdown hook', { err: outcome.error })
       }
     }
-    managedShutdownHooks.clear()
+    if (timedOutHooks > 0) {
+      shutdownTimedOut = true
+      logger.warn('Worker shutdown timed out running shutdown hooks; exiting anyway', {
+        timeoutMs,
+        pending: timedOutHooks,
+      })
+    }
+
     unregisterShutdownHandlers(sigtermHandler, sigintHandler)
     shutdownInProgress = false
 
@@ -82,13 +119,19 @@ function registerShutdownHandlers(): void {
     // path — without this, the BatchSpanProcessor's ~5s tail is dropped on every
     // restart/redeploy. Idempotent and a no-op when telemetry is off; a flush
     // failure must not turn a clean shutdown into a failed one.
-    try {
-      await getTelemetryRuntime()?.shutdown()
-    } catch (error) {
-      logger.error('Error flushing telemetry during shutdown', { err: error })
+    const telemetryOutcome = await runShutdownStep(
+      createShutdownDeadline(WORKER_TELEMETRY_FLUSH_TIMEOUT_MS),
+      () => getTelemetryRuntime()?.shutdown(),
+    )
+    if (telemetryOutcome.status === 'failed') {
+      logger.error('Error flushing telemetry during shutdown', { err: telemetryOutcome.error })
+    } else if (telemetryOutcome.status === 'timed-out') {
+      logger.warn('Timed out flushing telemetry during shutdown', {
+        timeoutMs: WORKER_TELEMETRY_FLUSH_TIMEOUT_MS,
+      })
     }
 
-    if (!hasError) {
+    if (!hasError && !shutdownTimedOut) {
       logger.info('Worker closed successfully')
     }
 

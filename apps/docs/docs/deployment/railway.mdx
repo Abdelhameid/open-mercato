@@ -380,7 +380,7 @@ The CLI prints redacted logs and leaves the project and state intact for inspect
 
 ### Healthcheck returns `503`
 
-`/api/healthz` reports `degraded` when PostgreSQL or Redis is unavailable or times out. Inspect app logs and verify both Railway services are running and their reference variables are present. The public response intentionally exposes only `status` and `ts`.
+`/api/healthz` returns `503` only when the database is unavailable or times out (or the healthcheck itself cannot initialize). A Redis outage is logged and reported as `200` with `status: "degraded"` in the body, so the HTTP liveness check does not fail and cascade a Redis restart into an app deployment failure. Inspect app logs and verify both Railway services are running and their reference variables are present. The public response intentionally exposes only `status` and `ts`.
 
 ### DNS is not verified
 

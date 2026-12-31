@@ -15,6 +15,8 @@ const queueGetJobCounts = jest.fn(async () => ({
 }))
 const workerClose = jest.fn(async () => {})
 const workerOn = jest.fn()
+const queueDisconnect = jest.fn(async () => {})
+const workerDisconnect = jest.fn(async () => {})
 
 jest.mock('@open-mercato/shared/lib/redis/connection', () => ({
   getRedisUrlOrThrow: jest.fn(),
@@ -29,6 +31,7 @@ jest.mock('bullmq', () => {
 
     add = queueAdd as unknown as (name: string, data: T, opts?: unknown) => Promise<{ id?: string }>
     close = queueClose
+    disconnect = queueDisconnect
     obliterate = queueObliterate
     getJobCounts = queueGetJobCounts
     getJobs = queueGetJobs
@@ -45,6 +48,7 @@ jest.mock('bullmq', () => {
 
     on = workerOn
     close = workerClose
+    disconnect = workerDisconnect
   }
 
   return {
@@ -218,6 +222,40 @@ describe('Queue - async strategy', () => {
     expect(removeAutoIndex).not.toHaveBeenCalled()
     expect(removeOtherOrg).not.toHaveBeenCalled()
     expect(removeOtherTenant).not.toHaveBeenCalled()
+  })
+
+  it('bounds close and force-disconnects when BullMQ close hangs on an unreachable Redis', async () => {
+    process.env.QUEUE_CLOSE_TIMEOUT_MS = '20'
+    workerClose.mockImplementationOnce(() => new Promise<void>(() => {}))
+    queueClose.mockImplementationOnce(() => new Promise<void>(() => {}))
+    try {
+      const queue = createQueue<{ value: number }>('test-queue', 'async')
+      await queue.enqueue({ value: 1 })
+      await queue.process(async () => {})
+
+      await expect(queue.close()).resolves.toBeUndefined()
+
+      expect(workerClose).toHaveBeenCalledTimes(1)
+      expect(workerDisconnect).toHaveBeenCalledTimes(1)
+      expect(queueClose).toHaveBeenCalledTimes(1)
+      expect(queueDisconnect).toHaveBeenCalledTimes(1)
+    } finally {
+      delete process.env.QUEUE_CLOSE_TIMEOUT_MS
+    }
+  })
+
+  it('still closes the queue when the worker close rejects', async () => {
+    workerClose.mockImplementationOnce(async () => {
+      throw new Error('worker close failed')
+    })
+    const queue = createQueue<{ value: number }>('test-queue', 'async')
+    await queue.enqueue({ value: 1 })
+    await queue.process(async () => {})
+
+    await expect(queue.close()).rejects.toThrow('worker close failed')
+
+    expect(workerDisconnect).toHaveBeenCalledTimes(1)
+    expect(queueClose).toHaveBeenCalledTimes(1)
   })
 
   it('keeps structured Redis options when host-based config is used', async () => {

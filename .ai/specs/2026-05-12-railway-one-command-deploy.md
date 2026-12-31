@@ -410,13 +410,14 @@ The template ships `app/api/healthz/route.ts` (or equivalent) returning:
 ```
 GET /api/healthz
 200 { "status": "ok", "ts": "<ISO>" }
+200 { "status": "degraded", "ts": "<ISO>" }
 503 { "status": "degraded", "ts": "<ISO>" }
 ```
 
 The endpoint:
 
-- Pings the DB with `SELECT 1` via the existing ORM connection pool (no new connection per request).
-- Pings Redis with a `PING` via the existing cache client.
+- Pings the DB with `SELECT 1` via the existing ORM connection pool (no new connection per request). Database (or setup) failures return `503` — this is the liveness gate.
+- Pings Redis with a `PING` via the existing cache client. Redis is a non-fatal, diagnostic probe: its failure is logged and reported as `200 { status: "degraded" }`, never `503`, so a Redis restart cannot cascade into an app deployment failure.
 - Times out each ping at 1500 ms; on timeout marks that backend as `down`.
 - Never queries tenant data — pure infrastructure check. No auth, no organization scoping.
 - Does not expose component-level DB/Redis status in the public response. Component failures should be logged server-side with normal log redaction; the public body stays coarse to avoid unnecessary infrastructure disclosure.
@@ -448,7 +449,7 @@ Both files use a `schemaVersion` integer so future CLI versions can detect and m
 This spec exposes no new HTTP API routes inside the Open Mercato app — the CLI is a pure outbound caller against Railway's public API.
 
 - **Outbound (Railway public GraphQL):** the full list of operations the CLI calls is enumerated under *Architecture → Railway integration approach → Operations used*. The table reflects the 2026-06-03 Phase 0 live verification and should be guarded by schema-fingerprint tests/mocks in the implementation.
-- **New healthcheck route added by the implementation PR:** `GET /api/healthz` — see *Railway template & project structure → Healthcheck endpoint* for the response contract. Returns `200 { status: "ok", ts }` or `503 { status: "degraded", ts }`. No auth, no tenant scoping, no component-level infrastructure details in the public body. Used by Railway's healthcheck and by future ops dashboards.
+- **New healthcheck route added by the implementation PR:** `GET /api/healthz` — see *Railway template & project structure → Healthcheck endpoint* for the response contract. Returns `200 { status: "ok" | "degraded", ts }` or `503 { status: "degraded", ts }` (only when a required probe — the database — or setup fails). No auth, no tenant scoping, no component-level infrastructure details in the public body. Used by Railway's healthcheck and by future ops dashboards.
 
 ## End-to-end flow
 
@@ -851,3 +852,4 @@ These are the remaining product/implementation decisions after Phase 0:
 - 2026-06-05 — Implemented issue #2414 across `packages/cli`, the standalone create-app template, docs, unit tests, and a gated Railway integration test. Local builds and focused tests pass; live Railway validation remains credential-gated. Status: **Implemented / Pending Live Railway Validation**.
 - 2026-06-06 — Live Railway validation found that Railway injected runtime port `8080` while the generated service domain targeted port `3000`, producing a persistent public `502` despite a successful deployment. The deployer now pins `PORT=3000` in service variables and covers the invariant with a regression assertion. The corrected deployment returned HTTP 200 from `/api/healthz`, reused the same three Railway services across repeated runs, and cleanup removed the project. Status: **Implemented / Live Deployment Flow Validated**.
 - 2026-12-07 — Hardened the initialize-or-migrate contract (root `docker/scripts/init-or-migrate.sh` and the create-app template mirror). The storage-volume marker no longer decides alone: when it exists, `db-user-count.mjs` probes `DATABASE_URL` for users. Zero users, a failed probe, or unparsable output re-runs full initialization instead of migrations-only, so a replaced Postgres no longer leaves the app running with an empty `users` table. `mercato init`'s existing-users guard keeps the fallback idempotent when users do exist.
+- 2026-12-31 — Decoupled `/api/healthz` liveness from Redis after two Railway Redis outages cascaded into app restarts via the 503 healthcheck gate: the database probe remains required (`503`), while Redis probe failures/timeouts are logged and reported as `200 { status: "degraded" }` (app + create-app template mirror + docs). Also bounded graceful worker shutdown (`@open-mercato/queue`): each async queue `close()` now bounds BullMQ's `close()` calls and force-disconnects on timeout, and the worker runner bounds queue closes, shutdown hooks, and telemetry flush so a shutdown against unreachable Redis exits instead of hanging until SIGKILL.

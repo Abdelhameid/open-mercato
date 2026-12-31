@@ -20,6 +20,7 @@ type HealthcheckDependencies = {
 
 type HealthcheckProbe = {
   name: 'database' | 'redis'
+  required: boolean
   run: () => Promise<unknown>
 }
 
@@ -64,10 +65,12 @@ export function createHealthcheckHandler(
       const probes: HealthcheckProbe[] = [
         {
           name: 'database',
+          required: true,
           run: () => em.getConnection().execute('SELECT 1'),
         },
         {
           name: 'redis',
+          required: false,
           run: async () => {
             if (dependencies.cacheStrategy() === 'redis') {
               if (!cache.healthcheck) {
@@ -88,19 +91,24 @@ export function createHealthcheckHandler(
         .map((result, index) => ({ result, probe: probes[index] }))
         .filter((entry) => entry.result.status === 'rejected')
 
-      if (failed.length === 0) {
-        return Response.json({ status: 'ok', ts: timestamp })
-      }
-
       for (const entry of failed) {
         dependencies.logger.error('[healthz] Infrastructure probe failed', {
           component: entry.probe.name,
+          required: entry.probe.required,
           error: entry.result.status === 'rejected'
             ? entry.result.reason instanceof Error
               ? entry.result.reason.message
               : String(entry.result.reason)
             : 'unknown',
         })
+      }
+
+      const requiredProbeFailed = failed.some((entry) => entry.probe.required)
+      if (!requiredProbeFailed) {
+        return Response.json(
+          { status: failed.length === 0 ? 'ok' : 'degraded', ts: timestamp },
+          { status: 200 },
+        )
       }
     } catch (error: unknown) {
       dependencies.logger.error('[healthz] Healthcheck setup failed', {
